@@ -41,6 +41,29 @@
   .error-box p{ font-size:14px; color:var(--text-secondary); line-height:1.6; }
   .error-box a{ display:inline-block; margin-top:16px; background:var(--accent); color:var(--accent-text); padding:12px 20px; border-radius:10px; font-size:14px; font-weight:600; }
 
+
+  /* 2026-11-30 실시간 번역 자막: 스마트 안경처럼 영상 위에 떠 있는 투명 글자 */
+  #capHud{ position:fixed; left:0; right:0; top:60px; bottom:0; pointer-events:none; z-index:20; display:none; }
+  body.in-room #capHud{ display:block; }
+  #capCtl{ position:absolute; top:10px; right:10px; display:flex; gap:6px; pointer-events:auto; }
+  #capCtl button, #capCtl select{ background:rgba(10,18,34,.45); color:#dff6ff; border:1px solid rgba(150,220,255,.35); border-radius:999px; padding:4px 11px; font-size:12px; font-family:inherit; cursor:pointer; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  #capCtl select{ appearance:none; -webkit-appearance:none; }
+  #capCtl button.on{ color:#7fe7ff; border-color:rgba(127,231,255,.8); box-shadow:0 0 8px rgba(127,231,255,.45); }
+  #capStage{ position:absolute; left:50%; transform:translateX(-50%); bottom:96px; width:min(92%, 720px); text-align:center; }
+  #capLines .ln{ display:inline-block; margin:4px auto 0; padding:5px 14px; border-radius:12px; background:rgba(8,16,30,.30); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); border:1px solid rgba(150,220,255,.22);
+    color:#f4fbff; font-size:19px; font-weight:500; line-height:1.4; letter-spacing:.2px; text-shadow:0 0 6px rgba(110,210,255,.75), 0 1px 2px rgba(0,0,0,.6); transition:opacity .8s; }
+  #capLines .row{ display:block; }
+  #capLines .ln .org{ display:block; font-size:12px; color:rgba(170,225,255,.75); text-shadow:none; font-weight:400; }
+  #capLines .ln.me{ font-size:13px; color:rgba(220,240,255,.7); background:rgba(8,16,30,.18); text-shadow:none; }
+  #capLines .ln.fade{ opacity:0; }
+  #capInterim{ display:block; min-height:16px; font-size:12px; color:rgba(200,235,255,.6); font-style:italic; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+  #capStatus{ display:block; margin-top:4px; font-size:11px; color:rgba(200,235,255,.65); text-shadow:0 1px 2px rgba(0,0,0,.7); }
+  #capForm{ display:none; margin:8px auto 0; gap:6px; pointer-events:auto; max-width:460px; }
+  body.cap-type #capForm{ display:flex; }
+  #capForm input{ flex:1; min-width:0; background:rgba(8,16,30,.55); color:#fff; border:1px solid rgba(150,220,255,.45); border-radius:999px; padding:8px 14px; font-size:14px; font-family:inherit; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  #capForm button{ background:rgba(127,231,255,.85); color:#06202b; border:none; border-radius:999px; padding:0 16px; font-weight:700; font-size:13px; cursor:pointer; }
+  body:not(.cap-on) #capStage{ display:none; }
+
   .loading{ text-align:center; color:var(--text-muted); font-size:13px; padding:100px 0; }
 </style>
 </head>
@@ -60,6 +83,29 @@
 
 <div id="content">
   <p class="loading">불러오는 중...</p>
+</div>
+
+
+<!-- 2026-11-30 실시간 번역 자막: 내 말은 받아 적어 상대에게 보내고, 상대 말은 내 언어로 번역해 영상 위에 띄움 -->
+<div id="capHud">
+  <div id="capCtl">
+    <button id="capToggle" type="button"></button>
+    <select id="capLang" aria-label="language">
+      <option value="ko">한국어</option>
+      <option value="en">English</option>
+      <option value="ja">日本語</option>
+    </select>
+    <button id="capType" type="button" aria-label="type">⌨</button>
+  </div>
+  <div id="capStage">
+    <div id="capLines"></div>
+    <span id="capInterim"></span>
+    <span id="capStatus"></span>
+    <form id="capForm" autocomplete="off">
+      <input id="capInput" maxlength="300">
+      <button type="submit" id="capSend"></button>
+    </form>
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
@@ -112,7 +158,7 @@ function enterRoom(displayName){
     const options = {
       roomName: `vpaas-magic-cookie-cf396ecd65dc43128daa258dfe07cba4/malmun-lesson-${roomParam}`,
       width: '100%',
-      height: window.innerHeight - 60,
+      height: '100%',
       parentNode: document.querySelector('#meet'),
       userInfo: { displayName: displayName },
       configOverwrite: {
@@ -125,7 +171,8 @@ function enterRoom(displayName){
         SHOW_WATERMARK_FOR_GUESTS: false
       }
     };
-    new JitsiMeetExternalAPI(domain, options);
+    const api = new JitsiMeetExternalAPI(domain, options);
+    try{ initCaptions(api, displayName); }catch(e){ console.error('자막 시작 실패:', e); }
   });
 }
 
@@ -137,6 +184,216 @@ auth.onAuthStateChanged((user) => {
   const displayName = user.displayName || (user.email ? user.email.split('@')[0] : '학생');
   enterRoom(displayName);
 });
+</script>
+
+
+<script>
+/* ───────── 2026-11-30 실시간 번역 자막 ─────────
+   1) 내 말: 브라우저 음성인식(크롬)으로 받아 적음 → 화상방 데이터 통로로 상대에게 보냄
+   2) 상대 말: 받은 글을 내 언어로 번역해서 큰 글씨, 원문은 작은 글씨
+   3) 말이 안 나오면 아래 칸에 글로 쳐도 같은 방식으로 번역되어 감
+   번역: 구글 앱스 스크립트(TRANSLATE_URL) → 실패 시 구글 번역 공개 주소로 한 번 더 시도 */
+const TRANSLATE_URL = '';
+const CAP_LOCALE = { ko:'ko-KR', en:'en-US', ja:'ja-JP' };
+const CAP_T = {
+  ko:{ on:'자막 켜짐', off:'자막 꺼짐', send:'보내기', ph:'말이 막히면 여기에 글로 쳐도 돼요', me:'나', listen:'듣는 중… 편하게 말하세요', muted:'마이크 꺼짐 (자막도 쉬는 중)', noSR:'이 브라우저는 음성 자막이 안 돼요. 글로 쳐서 보낼 수는 있어요. (크롬 권장)', noMic:'마이크 허락이 필요해요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.', wait:'상대가 들어오면 자막이 오가요' },
+  en:{ on:'Captions on', off:'Captions off', send:'Send', ph:'Stuck? You can type here too', me:'Me', listen:'Listening… just talk', muted:'Mic is off (captions paused)', noSR:'Voice captions do not work in this browser. You can still type. (Chrome works best)', noMic:'Please allow the microphone. Tap the lock next to the address bar.', wait:'Captions start when the other person joins' },
+  ja:{ on:'字幕オン', off:'字幕オフ', send:'送信', ph:'言葉に詰まったら、ここに入力してもOK', me:'自分', listen:'聞いています… 気軽に話してください', muted:'マイクオフ（字幕も休止中）', noSR:'このブラウザでは音声字幕が使えません。入力して送ることはできます。（Chrome推奨）', noMic:'マイクを許可してください。アドレスバーの鍵マークから設定できます。', wait:'相手が入ると字幕が始まります' }
+};
+
+function initCaptions(api, myName){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const body = document.body;
+  const elLines = document.getElementById('capLines');
+  const elStatus = document.getElementById('capStatus');
+  const elToggle = document.getElementById('capToggle');
+  const elLang = document.getElementById('capLang');
+  const elInput = document.getElementById('capInput');
+  const elSend = document.getElementById('capSend');
+
+  let myLang = 'ko';
+  try{
+    const saved = localStorage.getItem('mm_cap_lang') || localStorage.getItem('malmun_lang');
+    if(saved && CAP_LOCALE[saved]) myLang = saved;
+  }catch(e){}
+  let capOn = true;
+  try{ if(localStorage.getItem('mm_cap') === '0') capOn = false; }catch(e){}
+
+  let myId = '';
+  const others = new Set();
+  let rec = null, micMuted = false, srBlocked = !SR, seq = 0;
+  let interimEl = null;
+
+  function T(){ return CAP_T[myLang] || CAP_T.en; }
+  function esc(x){ return String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function status(msg){ elStatus.textContent = msg || ''; }
+  function baseStatus(){
+    if(!capOn) return status('');
+    if(srBlocked === 'mic') return status(T().noMic);
+    if(srBlocked) return status(T().noSR);
+    if(micMuted) return status(T().muted);
+    status(others.size ? T().listen : T().wait);
+  }
+  function paintUI(){
+    elToggle.textContent = 'CC ' + (capOn ? T().on : T().off);
+    elToggle.classList.toggle('on', capOn);
+    elLang.value = myLang;
+    elInput.placeholder = T().ph;
+    elSend.textContent = T().send;
+    body.classList.toggle('cap-on', capOn);
+    baseStatus();
+  }
+  const elInterim = document.getElementById('capInterim');
+  function addLine(html, cls){
+    showInterim('');
+    const row = document.createElement('span');
+    row.className = 'row';
+    const p = document.createElement('span');
+    p.className = 'ln' + (cls ? ' ' + cls : '');
+    p.innerHTML = html;
+    row.appendChild(p);
+    elLines.appendChild(row);
+    while(elLines.children.length > 2) elLines.removeChild(elLines.firstChild);
+    clearTimeout(p._t1); 
+    p._t1 = setTimeout(() => { p.classList.add('fade'); setTimeout(() => { if(row.parentNode) row.remove(); }, 900); }, cls === 'me' ? 5000 : 9000);
+    return p;
+  }
+  function showInterim(text){ elInterim.textContent = text || ''; }
+
+  const trCache = {};
+  async function translate(text, from, to){
+    if(!text || from === to) return text;
+    const key = from + '|' + to + '|' + text;
+    if(trCache[key]) return trCache[key];
+    let out = '';
+    if(TRANSLATE_URL){
+      try{
+        const r = await fetch(TRANSLATE_URL + '?q=' + encodeURIComponent(text) + '&sl=' + from + '&tl=' + to);
+        const j = await r.json();
+        if(j && j.t) out = j.t;
+      }catch(e){ console.warn('번역(앱스 스크립트) 실패:', e); }
+    }
+    if(!out){
+      try{
+        const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=' + from + '&tl=' + to + '&q=' + encodeURIComponent(text));
+        const j = await r.json();
+        out = (j && j[0]) ? j[0].map(x => x && x[0] ? x[0] : '').join('') : '';
+      }catch(e){ console.warn('번역(공개 주소) 실패:', e); }
+    }
+    if(out) trCache[key] = out;
+    return out;
+  }
+
+  function broadcast(obj){
+    const raw = JSON.stringify(obj);
+    others.forEach(id => {
+      try{ api.executeCommand('sendEndpointTextMessage', id, raw); }catch(e){ console.warn('자막 보내기 실패:', e); }
+    });
+  }
+  function sendLine(text, typed){
+    text = String(text || '').trim().slice(0, 300);
+    if(!text) return;
+    addLine(esc(T().me) + (typed ? ' ⌨ ' : ': ') + esc(text), 'me');
+    broadcast({ k:'mmcap', v:1, id: ++seq, name: myName, lang: myLang, text: text });
+  }
+  async function onIncoming(msg, fallbackName){
+    if(!msg || msg.k !== 'mmcap' || !msg.text) return;
+    if(!capOn) return;
+    const who = esc(msg.name || fallbackName || '');
+    const line = addLine(esc(msg.text));
+    if(msg.lang && msg.lang !== myLang){
+      const tr = await translate(msg.text, msg.lang, myLang);
+      if(tr){
+        line.innerHTML = esc(tr) + '<span class="org">' + who + ' · ' + esc(msg.text) + '</span>';
+      }
+    }
+  }
+
+  function stopRec(){
+    if(rec){ const r = rec; rec = null; try{ r.onend = null; r.abort(); }catch(e){} }
+    showInterim('');
+  }
+  function startRec(){
+    if(srBlocked || !capOn || micMuted || rec) return;
+    const r = new SR();
+    r.lang = CAP_LOCALE[myLang] || 'ko-KR';
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = e => {
+      let interim = '';
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        const res = e.results[i];
+        if(res.isFinal) sendLine(res[0].transcript, false);
+        else interim += res[0].transcript;
+      }
+      showInterim(interim);
+    };
+    r.onerror = e => {
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){ srBlocked = 'mic'; baseStatus(); }
+    };
+    r.onend = () => {
+      if(rec === r) rec = null;
+      if(!srBlocked && capOn && !micMuted) setTimeout(startRec, 400);
+    };
+    rec = r;
+    try{ r.start(); }catch(e){ rec = null; }
+    baseStatus();
+  }
+
+  elToggle.addEventListener('click', () => {
+    capOn = !capOn;
+    try{ localStorage.setItem('mm_cap', capOn ? '1' : '0'); }catch(e){}
+    paintUI();
+    if(capOn) startRec(); else stopRec();
+  });
+  elLang.addEventListener('change', () => {
+    myLang = elLang.value;
+    try{ localStorage.setItem('mm_cap_lang', myLang); }catch(e){}
+    stopRec(); paintUI(); startRec();
+  });
+  document.getElementById('capType').addEventListener('click', () => {
+    body.classList.toggle('cap-type');
+    if(body.classList.contains('cap-type')){ if(!capOn){ elToggle.click(); } elInput.focus(); }
+  });
+  document.getElementById('capForm').addEventListener('submit', ev => {
+    ev.preventDefault();
+    sendLine(elInput.value, true);
+    elInput.value = '';
+  });
+
+  api.on('videoConferenceJoined', e => {
+    myId = e && e.id ? e.id : '';
+    try{
+      api.getRoomsInfo().then(info => {
+        (info && info.rooms || []).forEach(room => (room.participants || []).forEach(p => {
+          if(p && p.id && p.id !== myId) others.add(p.id);
+        }));
+        baseStatus();
+      }).catch(() => {});
+    }catch(e){}
+    startRec();
+  });
+  api.on('participantJoined', e => { if(e && e.id && e.id !== myId) others.add(e.id); baseStatus(); });
+  api.on('participantLeft', e => { if(e && e.id) others.delete(e.id); baseStatus(); });
+  api.on('audioMuteStatusChanged', e => {
+    micMuted = !!(e && e.muted);
+    if(micMuted) stopRec(); else startRec();
+    baseStatus();
+  });
+  api.on('endpointTextMessageReceived', e => {
+    try{
+      const d = e && e.data ? e.data : e;
+      const raw = d && d.eventData ? d.eventData.text : (d && d.text);
+      const sender = d && d.senderInfo ? (d.senderInfo.displayName || '') : '';
+      if(d && d.senderInfo && d.senderInfo.id) others.add(d.senderInfo.id);
+      onIncoming(JSON.parse(raw), sender);
+    }catch(err){}
+  });
+  api.on('readyToClose', () => stopRec());
+
+  body.classList.add('in-room');
+  paintUI();
+}
 </script>
 
 </body>
