@@ -626,6 +626,7 @@
         <a href="tutors.html" data-i18n="nav.tutors">튜터</a>
         <a href="curriculum.html" data-i18n="nav.curriculum">커리큘럼</a>
         <a href="blog.html" data-i18n="nav.community">커뮤니티</a>
+        <a href="lounge.html">💬 라운지 · Lounge</a>
         <a href="seoul-board.html">서울 정보 나눔터 · Seoul Board</a>
         <a href="pricing.html" data-i18n="mypage.pricing">요금제·패키지</a>
         <div class="divider"></div>
@@ -1418,7 +1419,9 @@ function hudL(key){
   const L = curLangHome();
   const T = {
     label: { ko:'r/BeginnerKorean · 지금 학습자들과 나누는 대화', en:'r/BeginnerKorean · real talk with learners', ja:'r/BeginnerKorean · 学習者とのリアルな会話' },
-    go:    { ko:'대화 전체 보기 →', en:'See the whole thread →', ja:'会話をすべて見る →' }
+    go:    { ko:'대화 전체 보기 →', en:'See the whole thread →', ja:'会話をすべて見る →' },
+    lLabel:{ ko:'말문 라운지 · 지금 나누는 이야기', en:'Malmun Lounge · chatting right now', ja:'マルムン ラウンジ · いまの会話' },
+    lGo:   { ko:'라운지에서 같이 이야기하기 →', en:'Join the chat →', ja:'ラウンジで話す →' }
   };
   return (T[key] || {})[L] || T[key].ko;
 }
@@ -1440,6 +1443,19 @@ function hudShow(k){
   clearTimeout(hudTimer); clearTimeout(hudTyping);
   hudIdx = (k + hudItems.length) % hudItems.length;
   const it = hudItems[hudIdx];
+  // 2026-12-01 라운지 대화도 LIVE 창에 섞어 보여 줌 (사이트가 살아 움직이게)
+  if(it.kind === 'lounge'){
+    document.getElementById('hudLabel').textContent = hudL('lLabel');
+    document.getElementById('hudTopic').textContent = '';
+    const go2 = document.getElementById('hudGo'); go2.textContent = hudL('lGo'); go2.href = 'lounge.html';
+    document.getElementById('hudDots').innerHTML = hudItems.map((_, j) => `<b class="${j === hudIdx ? 'on' : ''}"></b>`).join('');
+    const L2 = curLangHome(), want = L2 === 'ko' ? 'ko' : 'en';
+    const txt = (it.lang !== want && it.tr && it.tr[want]) ? it.tr[want] : it.text;
+    const badge = it.role === 'tutor' ? ({ ko:' · 튜터', en:' · tutor', ja:' · 講師' })[L2] : (it.role === 'pj' ? ' · 말문' : '');
+    document.getElementById('hudBody').innerHTML = `<p class="hud-who${it.role === 'student' ? '' : ' me'}">&gt; ${escT(it.user)}${escT(badge || '')}</p><p class="hud-txt${it.role === 'student' ? '' : ' me'}" id="hudT1"></p>`;
+    hudType(document.getElementById('hudT1'), txt, 22, () => { hudTimer = setTimeout(() => hudShow(hudIdx + 1), 4200); });
+    return;
+  }
   document.getElementById('hudLabel').textContent = hudL('label');
   document.getElementById('hudTopic').textContent = it.topic ? '# ' + it.topic : '';
   const go = document.getElementById('hudGo');
@@ -1454,15 +1470,22 @@ function hudShow(k){
     if(t2) setTimeout(() => hudType(t2, it.reply, 22, next), 500); else next();
   });
 }
-db.collection('blogPosts').where('published', '==', true).get().then(snap => {
+Promise.all([
+  db.collection('blogPosts').where('published', '==', true).get(),
+  db.collection('loungeMessages').orderBy('createdAt', 'desc').limit(8).get().catch(() => null)
+]).then(([snap, lsnap]) => {
+  const lounge = [];
+  if(lsnap) lsnap.docs.forEach(d => { const m = d.data() || {}; if(m.hidden || !m.text) return; lounge.push({ kind:'lounge', user:String(m.name || 'Guest'), text:String(m.text).slice(0, 220), tr:m.tr || null, lang:m.lang || 'en', role:m.role || 'student' }); });
   snap.docs.forEach(d => {
     const p = d.data();
     (Array.isArray(p.redditHighlights) ? p.redditHighlights : []).forEach(h => {
       if(h && h.user && h.text) hudItems.push({ postId: d.id, topic: p.redditTopic || '', user: String(h.user), text: String(h.text), replyUser: h.replyUser ? String(h.replyUser) : '', reply: h.reply ? String(h.reply) : '' });
     });
   });
-  if(!hudItems.length) return;
   for(let i = hudItems.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [hudItems[i], hudItems[j]] = [hudItems[j], hudItems[i]]; }
+  // 라운지 최근 대화를 맨 앞에 (최근 것 먼저 → 레딧 대화와 번갈아)
+  lounge.forEach((m, i) => hudItems.splice(Math.min(i * 2, hudItems.length), 0, m));
+  if(!hudItems.length) return;
   document.getElementById('liveHud').style.display = '';
   hudShow(0);
 }).catch(e => console.warn('live hud', e));

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script>
+/* 처음 온 방문자 언어 자동 선택 (다른 페이지와 같음) */
+(function(){
+  try{
+    var p = new URLSearchParams(location.search);
+    if(p.get('lang')){ localStorage.setItem('malmun_lang', p.get('lang')); return; }
+    if(localStorage.getItem('malmun_lang')) return;
+    if(/bot|crawl|spider|slurp|yeti|daum|bingpreview|facebookexternalhit|lighthouse|headless/i.test(navigator.userAgent)) return;
+    var f = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+    localStorage.setItem('malmun_lang', f.indexOf('ko') === 0 ? 'ko' : (f.indexOf('ja') === 0 ? 'ja' : 'en'));
+  }catch(e){}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>라운지 · Lounge | 말문 Malmun</title>
+<meta name="description" content="Chat with Korean tutors and other learners. Write in Korean or English, everyone reads it in their own language. 말문 라운지, 튜터와 학생이 함께 이야기하는 곳.">
+<link rel="canonical" href="https://malmunkorean.com/lounge.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="말문 Malmun">
+<meta property="og:title" content="Lounge · 라운지 | 말문 Malmun">
+<meta property="og:description" content="Chat with Korean tutors and other learners. Korean and English side by side.">
+<meta property="og:url" content="https://malmunkorean.com/lounge.html">
+<meta property="og:image" content="https://malmunkorean.com/pj-hero.jpg">
+<style>
+  :root{ --bg:#FFF9F0; --card:#FFFFFF; --card-border:#E8E4D8; --text:#2C2C2A; --text-secondary:#5F5E5A; --text-muted:#8A8880; --accent:#EF9F27; --accent-text:#412402; --accent-soft:#FFF3E0; --coral:#D85A30; }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; -webkit-font-smoothing:antialiased; }
+  a{ color:inherit; text-decoration:none; }
+  .app{ max-width:640px; margin:0 auto; height:100%; display:flex; flex-direction:column; }
+  .top{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px 6px; gap:8px; }
+  .top a.back{ color:var(--text-secondary); font-size:14px; white-space:nowrap; }
+  .langs{ display:flex; gap:4px; }
+  .langs button{ border:1px solid var(--card-border); background:#fff; border-radius:14px; padding:5px 10px; font-size:12px; font-weight:600; color:var(--text-secondary); cursor:pointer; font-family:inherit; }
+  .langs button.on{ background:var(--accent-soft); color:var(--accent-text); border-color:var(--accent); }
+  .head{ padding:4px 16px 8px; }
+  .head h1{ margin:0; font-size:20px; }
+  .head p{ margin:4px 0 0; font-size:13px; color:var(--text-secondary); line-height:1.5; word-break:keep-all; }
+  .tabs{ display:flex; gap:6px; padding:4px 16px 8px; }
+  .tabs button{ flex:1; border:1.5px solid var(--card-border); background:#fff; border-radius:12px; padding:9px 8px; font-size:13px; font-weight:700; color:var(--text-secondary); cursor:pointer; font-family:inherit; }
+  .tabs button.on{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent-text); }
+  .tabs button.tutor.on{ border-color:#2C2C2A; background:#2C2C2A; color:#fff; }
+  .msgs{ flex:1; overflow-y:auto; padding:8px 14px 12px; -webkit-overflow-scrolling:touch; }
+  .empty{ text-align:center; color:var(--text-muted); font-size:14px; line-height:1.7; padding:40px 10px; }
+  .m{ display:flex; flex-direction:column; align-items:flex-start; margin:10px 0; max-width:86%; }
+  .m.me{ align-items:flex-end; margin-left:auto; }
+  .who{ font-size:12px; color:var(--text-muted); margin:0 4px 3px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .who b{ color:var(--text); font-weight:700; }
+  .badge{ font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:8px; background:#eee; color:#555; }
+  .badge.tutor{ background:#2C2C2A; color:#fff; }
+  .badge.pj{ background:var(--coral); color:#fff; }
+  .bub{ background:#fff; border:1px solid var(--card-border); border-radius:4px 16px 16px 16px; padding:9px 12px; font-size:15px; line-height:1.55; white-space:pre-wrap; word-break:break-word; }
+  .m.me .bub{ background:var(--accent); border-color:var(--accent); color:var(--accent-text); border-radius:16px 4px 16px 16px; }
+  .tr{ font-size:13px; line-height:1.5; color:var(--text-secondary); margin:4px 4px 0; white-space:pre-wrap; word-break:break-word; }
+  .tr::before{ content:'🌐 '; }
+  .acts{ font-size:11.5px; color:var(--text-muted); margin:3px 4px 0; display:flex; gap:10px; }
+  .acts button{ background:none; border:none; padding:0; font-size:11.5px; color:var(--text-muted); cursor:pointer; text-decoration:underline; font-family:inherit; }
+  .m.hidden .bub{ background:#f2efe6; color:var(--text-muted); font-style:italic; border-style:dashed; }
+  .chips{ display:flex; gap:6px; overflow-x:auto; padding:6px 14px 0; scrollbar-width:none; }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chips button{ flex:0 0 auto; border:1px solid var(--card-border); background:#fff; border-radius:999px; padding:7px 12px; font-size:13px; cursor:pointer; font-family:inherit; color:var(--text); }
+  .composer{ display:flex; gap:8px; padding:8px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,255,255,0.96); border-top:1px solid var(--card-border); align-items:flex-end; }
+  .composer textarea{ flex:1; resize:none; border:1.5px solid var(--card-border); border-radius:18px; padding:10px 14px; font-size:16px; font-family:inherit; max-height:120px; min-height:44px; line-height:1.4; }
+  .composer textarea:focus{ outline:none; border-color:var(--accent); }
+  .composer .send{ border:none; background:var(--accent); color:var(--accent-text); font-weight:800; font-size:15px; border-radius:18px; padding:0 16px; height:44px; cursor:pointer; font-family:inherit; }
+  .composer .send:disabled{ opacity:.5; }
+  .gate{ padding:12px 14px calc(14px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--card-border); text-align:center; }
+  .gate button{ width:100%; border:none; background:var(--accent); color:var(--accent-text); font-weight:800; font-size:15px; border-radius:14px; padding:13px; cursor:pointer; font-family:inherit; }
+  .gate p{ margin:0 0 8px; font-size:13px; color:var(--text-secondary); }
+  .namebar{ font-size:12px; color:var(--text-muted); padding:0 14px 4px; display:flex; justify-content:space-between; align-items:center; }
+  .namebar button{ background:none; border:none; color:var(--coral); font-weight:700; font-size:12px; cursor:pointer; font-family:inherit; }
+  .toast{ position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:#2C2C2A; color:#fff; padding:10px 16px; border-radius:22px; font-size:14px; z-index:60; display:none; max-width:90vw; text-align:center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="index.html" id="tBack">← 홈</a>
+    <div class="langs"><button data-l="ko">한국어</button><button data-l="en">English</button><button data-l="ja">日本語</button></div>
+  </div>
+  <div class="head">
+    <h1 id="tTitle">말문 라운지</h1>
+    <p id="tSub">튜터와 학생이 함께 이야기하는 곳이에요. 한국어로 써도, 영어로 써도 서로 자기 말로 읽어요.</p>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-room="all" class="on" id="tabAll">모두의 라운지</button>
+    <button data-room="tutor" class="tutor" id="tabTutor" style="display:none;">튜터 휴게실</button>
+  </div>
+  <div class="msgs" id="msgs"><div class="empty" id="loadingTxt">불러오는 중...</div></div>
+  <div id="bottom"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script>
+// 2026-12-01 말문 라운지
+// · 모두의 라운지(loungeMessages): 누구나 읽기, 로그인한 사람만 쓰기. 한국어↔영어 자동 번역을 같이 저장
+// · 튜터 휴게실(tutorLounge): 승인된 튜터와 PJ만 읽고 쓰기 (튜터 명단은 PJ가 이 화면을 열 때 loungeConfig/tutors 에 자동으로 맞춰짐)
+// · 신고 2번이면 자동으로 가려짐, PJ는 지우기/되살리기만 하면 됨
+firebase.initializeApp({
+  apiKey: "AIzaSyD10IdHCDkCybMrkO5fewo0ksYFBmqwWro",
+  authDomain: "malmun-bca03.firebaseapp.com",
+  projectId: "malmun-bca03",
+  storageBucket: "malmun-bca03.firebasestorage.app",
+  messagingSenderId: "831462084669",
+  appId: "1:831462084669:web:003a844918b165d5b65a54"
+});
+const db = firebase.firestore();
+try{ db.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true }); }catch(e){}
+const auth = firebase.auth();
+const ADMIN = 'tourjang@gmail.com';
+const COL = { all: 'loungeMessages', tutor: 'tutorLounge' };
+
+const T = {
+  ko: { back:'← 홈', title:'말문 라운지', sub:'튜터와 학생이 함께 이야기하는 곳이에요. 한국어로 써도, 영어로 써도 서로 자기 말로 읽어요.',
+        all:'모두의 라운지', tutor:'튜터 휴게실', tutorSub:'튜터와 PJ만 보는 방이에요. 학생은 못 봐요. 편하게 수다 떨어요.',
+        loading:'불러오는 중...', empty:'아직 아무도 말하지 않았어요.\n첫 인사를 남겨 주세요.', emptyTutor:'튜터끼리 첫 수다를 시작해 보세요.',
+        ph:'메시지를 쓰세요', send:'보내기', gate:'로그인하면 같이 이야기할 수 있어요. 구경은 그냥 해도 돼요.', login:'로그인하고 이야기하기',
+        me:'내 이름', change:'바꾸기', askName:'라운지에서 보일 이름을 써 주세요', report:'신고', del:'지우기', restore:'되살리기',
+        hidden:'신고가 들어와 가려진 글이에요.', reported:'신고했어요. 고마워요.', delAsk:'이 글을 지울까요?', sendErr:'보내지 못했어요. 잠시 뒤 다시 해 주세요.',
+        roleT:'튜터', roleS:'학생', roleP:'운영자', chips:['안녕하세요!','반가워요','처음 왔어요','오늘 날씨 어때요?'], now:'방금' },
+  en: { back:'← Home', title:'Malmun Lounge', sub:'Tutors and learners chat here. Write in Korean or English. Everyone reads it in their own language.',
+        all:'Lounge', tutor:'Tutor room', tutorSub:'Only tutors and PJ can see this room.',
+        loading:'Loading...', empty:'Nobody has said anything yet.\nSay hi first. Try 안녕하세요!', emptyTutor:'Start the first chat.',
+        ph:'Write a message', send:'Send', gate:'Log in to join the chat. You can just look around too.', login:'Log in to chat',
+        me:'Your name', change:'Change', askName:'What name should people see?', report:'Report', del:'Delete', restore:'Restore',
+        hidden:'This message was hidden after reports.', reported:'Reported. Thank you.', delAsk:'Delete this message?', sendErr:'Could not send. Please try again soon.',
+        roleT:'Tutor', roleS:'Learner', roleP:'Host', chips:['안녕하세요! (Hello!)','Hi from the US','I just started Korean','What does 화이팅 mean?'], now:'now' },
+  ja: { back:'← ホーム', title:'マルムン ラウンジ', sub:'講師と学習者がおしゃべりする場所です。韓国語でも英語でも、それぞれの言葉で読めます。',
+        all:'ラウンジ', tutor:'講師ルーム', tutorSub:'講師とPJだけが見られる部屋です。',
+        loading:'読み込み中...', empty:'まだ誰も話していません。\n最初のあいさつをどうぞ。', emptyTutor:'最初のおしゃべりを始めましょう。',
+        ph:'メッセージを入力', send:'送信', gate:'ログインすると一緒に話せます。見るだけでもOKです。', login:'ログインして話す',
+        me:'表示名', change:'変更', askName:'ラウンジで表示する名前を入力してください', report:'通報', del:'削除', restore:'元に戻す',
+        hidden:'通報により非表示になったメッセージです。', reported:'通報しました。ありがとうございます。', delAsk:'このメッセージを削除しますか？', sendErr:'送信できませんでした。少し後でもう一度お試しください。',
+        roleT:'講師', roleS:'学習者', roleP:'運営', chips:['안녕하세요!','はじめまして','日本から来ました','韓国語を始めました'], now:'たった今' }
+};
+let lang = localStorage.getItem('malmun_lang') || 'ko'; if(!T[lang]) lang = 'ko';
+const L = () => T[lang];
+let me = null, role = 'student', myName = '', room = 'all', unsub = null, lastDocs = [];
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = 'none', 2600); }
+function isKo(s){ return /[가-힣]/.test(s) && (String(s).match(/[가-힣]/g) || []).length >= (String(s).match(/[A-Za-z]/g) || []).length / 3; }
+
+async function translate(text, tl){
+  try{
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' + tl + '&dt=t&q=' + encodeURIComponent(text));
+    if(!r.ok) return '';
+    const d = await r.json();
+    return (d[0] || []).map(x => x[0] || '').join('');
+  }catch(e){ return ''; }
+}
+
+function renderStatic(){
+  const t = L();
+  document.documentElement.lang = lang;
+  document.getElementById('tBack').textContent = t.back;
+  document.getElementById('tTitle').textContent = t.title;
+  document.getElementById('tSub').textContent = room === 'tutor' ? t.tutorSub : t.sub;
+  document.getElementById('tabAll').textContent = t.all;
+  document.getElementById('tabTutor').textContent = t.tutor;
+  document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.room === room));
+  renderBottom();
+  renderMsgs();
+}
+
+function renderBottom(){
+  const t = L(), box = document.getElementById('bottom');
+  if(!me){
+    box.innerHTML = `<div class="gate"><p>${esc(t.gate)}</p><button onclick="location.href='login.html?next=lounge'">${esc(t.login)}</button></div>`;
+    return;
+  }
+  const chips = room === 'all' ? `<div class="chips">${t.chips.map(c => `<button type="button" onclick="useChip(this)">${esc(c)}</button>`).join('')}</div>` : '';
+  box.innerHTML = `${chips}
+    <div class="namebar"><span>${esc(t.me)}: <b>${esc(myName)}</b></span><button type="button" onclick="changeName()">${esc(t.change)}</button></div>
+    <div class="composer"><textarea id="inp" rows="1" maxlength="1000" placeholder="${esc(t.ph)}"></textarea><button class="send" id="sendBtn" onclick="sendMsg()">${esc(t.send)}</button></div>`;
+  const inp = document.getElementById('inp');
+  inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(120, inp.scrollHeight) + 'px'; });
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth > 700){ e.preventDefault(); sendMsg(); } });
+}
+function useChip(b){ const inp = document.getElementById('inp'); if(inp){ inp.value = b.textContent.replace(/\s*\(.*\)$/, ''); inp.focus(); } }
+
+function changeName(){
+  const v = prompt(L().askName, myName);
+  if(v && v.trim()){ myName = v.trim().slice(0, 30); try{ localStorage.setItem('mm_lounge_name', myName); }catch(e){} renderBottom(); }
+}
+
+function fmtTime(ts){
+  if(!ts || !ts.toDate) return L().now;
+  const d = ts.toDate(), now = new Date();
+  const loc = { ko:'ko-KR', en:'en-US', ja:'ja-JP' }[lang];
+  const same = d.toDateString() === now.toDateString();
+  return same ? d.toLocaleTimeString(loc, { hour:'numeric', minute:'2-digit' }) : d.toLocaleString(loc, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+}
+
+function renderMsgs(){
+  const t = L(), box = document.getElementById('msgs');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  const isAdmin = me && me.email === ADMIN;
+  if(!unsub){ box.innerHTML = `<div class="empty">${esc(t.loading)}</div>`; return; }
+  if(!lastDocs.length){ box.innerHTML = `<div class="empty">${esc(room === 'tutor' ? t.emptyTutor : t.empty).replace(/\n/g, '<br>')}</div>`; return; }
+  box.innerHTML = lastDocs.map(x => {
+    const d = x.data, mine = me && d.uid === me.uid;
+    const roleLbl = d.role === 'pj' ? `<span class="badge pj">${esc(t.roleP)}</span>` : (d.role === 'tutor' ? `<span class="badge tutor">${esc(t.roleT)}</span>` : '');
+    if(d.hidden && !isAdmin){
+      return `<div class="m hidden${mine ? ' me' : ''}"><div class="who"><b>${esc(d.name)}</b>${roleLbl}<span>${esc(fmtTime(d.createdAt))}</span></div><div class="bub">${esc(t.hidden)}</div></div>`;
+    }
+    const want = lang === 'ko' ? 'ko' : 'en';
+    const showTr = room === 'all' && d.tr && d.lang !== want && d.tr[want] && d.tr[want].trim() && d.tr[want].trim() !== String(d.text).trim();
+    const acts = [];
+    if(me && !mine && room === 'all') acts.push(`<button onclick="reportMsg('${x.id}')">${esc(t.report)}</button>`);
+    if(mine || isAdmin) acts.push(`<button onclick="delMsg('${x.id}')">${esc(t.del)}</button>`);
+    if(isAdmin && d.hidden) acts.push(`<button onclick="restoreMsg('${x.id}')">${esc(t.restore)}</button>`);
+    return `<div class="m${mine ? ' me' : ''}${d.hidden ? ' hidden' : ''}">
+      <div class="who"><b>${esc(d.name)}</b>${roleLbl}<span>${esc(fmtTime(d.createdAt))}</span></div>
+      <div class="bub">${esc(d.text)}</div>
+      ${showTr ? `<div class="tr">${esc(d.tr[want])}</div>` : ''}
+      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+  if(nearBottom || renderMsgs._first){ box.scrollTop = box.scrollHeight; renderMsgs._first = false; }
+}
+
+function listen(){
+  if(unsub){ unsub(); unsub = null; }
+  lastDocs = []; renderMsgs._first = true;
+  document.getElementById('msgs').innerHTML = `<div class="empty">${esc(L().loading)}</div>`;
+  unsub = db.collection(COL[room]).orderBy('createdAt', 'desc').limit(150).onSnapshot(snap => {
+    lastDocs = snap.docs.map(d => ({ id: d.id, data: d.data() || {} })).reverse();
+    renderMsgs();
+  }, err => {
+    console.error('라운지 불러오기 실패', err);
+    document.getElementById('msgs').innerHTML = `<div class="empty">${esc(L().sendErr)}<br><small>${esc(err.code || '')}</small></div>`;
+  });
+}
+
+async function sendMsg(){
+  const inp = document.getElementById('inp'), btn = document.getElementById('sendBtn');
+  const text = (inp.value || '').trim(); if(!text || !me) return;
+  btn.disabled = true;
+  try{
+    const ko = isKo(text);
+    const doc = { uid: me.uid, name: myName, role, text: text.slice(0, 1000), lang: ko ? 'ko' : 'en', createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+    if(room === 'all'){
+      const other = await translate(text, ko ? 'en' : 'ko');
+      doc.tr = ko ? { ko: text, en: other } : { en: text, ko: other };
+      doc.reports = []; doc.hidden = false;
+    }
+    await db.collection(COL[room]).add(doc);
+    inp.value = ''; inp.style.height = 'auto';
+  }catch(e){ console.error(e); toast(L().sendErr); }
+  finally{ btn.disabled = false; inp.focus(); }
+}
+
+async function reportMsg(id){
+  const x = lastDocs.find(d => d.id === id); if(!x || !me) return;
+  const reps = Array.isArray(x.data.reports) ? x.data.reports : [];
+  if(reps.includes(me.uid)){ toast(L().reported); return; }
+  try{
+    await db.collection(COL.all).doc(id).update({ reports: firebase.firestore.FieldValue.arrayUnion(me.uid), hidden: reps.length + 1 >= 2 });
+    toast(L().reported);
+  }catch(e){ console.error(e); toast(L().sendErr); }
+}
+async function delMsg(id){
+  if(!confirm(L().delAsk)) return;
+  try{ await db.collection(COL[room]).doc(id).delete(); }catch(e){ console.error(e); toast(L().sendErr); }
+}
+async function restoreMsg(id){
+  try{ await db.collection(COL.all).doc(id).update({ hidden: false, reports: [] }); }catch(e){ console.error(e); toast(L().sendErr); }
+}
+
+// PJ가 열면: 승인된 튜터 이메일 명단을 튜터 휴게실 출입 명단으로 맞춤 (PJ가 따로 할 일 없음)
+async function syncTutorList(){
+  try{
+    const snap = await db.collection('tutorApplications').where('status', '==', 'approved').get();
+    const emails = []; snap.forEach(d => { const e = (d.data().email || '').trim().toLowerCase(); if(e && !emails.includes(e)) emails.push(e); });
+    await db.collection('loungeConfig').doc('tutors').set({ emails, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  }catch(e){ console.warn('튜터 명단 맞추기 실패', e); }
+}
+
+auth.onAuthStateChanged(async user => {
+  me = user || null; role = 'student';
+  let tutorName = '';
+  if(me){
+    if(me.email === ADMIN){ role = 'pj'; tutorName = '수나미 (PJ)'; syncTutorList(); }
+    else{
+      try{
+        let s = await db.collection('tutorApplications').where('uid', '==', me.uid).limit(1).get();
+        if(s.empty && me.email) s = await db.collection('tutorApplications').where('email', '==', me.email).limit(1).get();
+        if(!s.empty && s.docs[0].data().status === 'approved'){ role = 'tutor'; tutorName = s.docs[0].data().name || ''; }
+      }catch(e){}
+    }
+    let saved = ''; try{ saved = localStorage.getItem('mm_lounge_name') || ''; }catch(e){}
+    myName = (saved || tutorName || me.displayName || (me.email || '').split('@')[0] || 'Guest').slice(0, 30);
+  }
+  document.getElementById('tabTutor').style.display = (role === 'tutor' || role === 'pj') ? '' : 'none';
+  const want = new URLSearchParams(location.search).get('room');
+  if(want === 'tutor' && (role === 'tutor' || role === 'pj')) room = 'tutor';
+  if(room === 'tutor' && !(role === 'tutor' || role === 'pj')) room = 'all';
+  renderStatic(); listen();
+});
+
+document.querySelectorAll('.langs button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.l; try{ localStorage.setItem('malmun_lang', lang); }catch(e){} renderStatic(); }));
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if(b.dataset.room === room) return; room = b.dataset.room; renderStatic(); listen(); }));
+renderStatic();
+</script>
+</body>
+</html>
