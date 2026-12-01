@@ -152,13 +152,13 @@ button[aria-label]:has(> svg:only-child){ padding:11px; margin:-11px; }
   <div class="center">
     <p class="brand">말문</p>
     <p class="title" data-i18n="login.title">시작해볼까요</p>
-    <p class="subtitle" id="subtitleText" data-i18n="login.subtitle">가입 없이 레벨테스트는 이미 완료하셨어요</p>
+    <p class="subtitle" id="subtitleText" data-i18n="login.subtitle">무료로 10초면 가입해요 · 카드 필요 없어요</p>
 
     <button class="oauth-btn" onclick="handleOAuth('google')">
       <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
       <span data-i18n="login.google">Google로 계속하기</span>
     </button>
-    <button class="oauth-btn" onclick="handleOAuth('apple')">
+    <button class="oauth-btn" onclick="handleOAuth('apple')" style="display:none" aria-hidden="true"><!-- 2026-12-01 Apple 로그인은 준비 전이라 숨김 (누르면 "준비 중" 창만 떠서 외국 손님이 나가 버림) -->
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#2C2C2A"><path d="M16.365 1.43c0 1.14-.468 2.198-1.24 2.98-.84.87-2.144 1.54-3.19 1.45-.13-1.11.42-2.27 1.19-3.02.83-.83 2.24-1.44 3.24-1.41zM20.66 17.15c-.42.98-.93 1.94-1.67 2.81-.98 1.18-1.95 2.34-3.5 2.36-1.5.03-1.98-.9-3.7-.9-1.71 0-2.25.87-3.68.93-1.5.06-2.64-1.28-3.63-2.45-1.98-2.4-3.5-6.78-1.46-9.74.99-1.45 2.76-2.36 4.6-2.4 1.44-.02 2.8.98 3.68.98.87 0 2.52-1.2 4.25-1.03.72.03 2.75.3 4.05 2.22-.1.07-2.42 1.42-2.4 4.22.03 3.35 2.93 4.46 2.96 4.47z"/></svg>
       <span data-i18n="login.apple">Apple로 계속하기</span>
     </button>
@@ -233,7 +233,7 @@ async function migratePendingHistory(uid){
 const TRANSLATIONS = {
   ko: {
     "login.title": "시작해볼까요",
-    "login.subtitle": "가입 없이 레벨테스트는 이미 완료하셨어요",
+    "login.subtitle": "무료로 10초면 가입해요 · 카드 필요 없어요",
     "login.subtitle.booking": "로그인하고 예약을 마무리해요",
     "login.google": "Google로 계속하기",
     "login.apple": "Apple로 계속하기",
@@ -248,7 +248,7 @@ const TRANSLATIONS = {
   },
   en: {
     "login.title": "Let's get started",
-    "login.subtitle": "No sign-up needed — you've already finished the level test",
+    "login.subtitle": "Free sign-up in 10 seconds · No card needed",
     "login.subtitle.booking": "Log in to finish your booking",
     "login.google": "Continue with Google",
     "login.apple": "Continue with Apple",
@@ -263,7 +263,7 @@ const TRANSLATIONS = {
   },
   ja: {
     "login.title": "始めましょう",
-    "login.subtitle": "会員登録なしでレベルテストはもう完了しています",
+    "login.subtitle": "10秒で無料登録・カード不要",
     "login.subtitle.booking": "ログインして予約を完了しましょう",
     "login.google": "Googleで続ける",
     "login.apple": "Appleで続ける",
@@ -281,6 +281,20 @@ const TRANSLATIONS = {
 const params = new URLSearchParams(window.location.search);
 const next = params.get('next');
 let currentMode = 'login';
+// 2026-12-01: 이 기기에서 한 번도 로그인한 적 없는 사람(새 손님)은 「회원가입」 탭을 먼저 열어 줌
+document.addEventListener('DOMContentLoaded', function(){ try{ if(localStorage.getItem('malmun_has_account') !== '1') switchTab('signup'); }catch(e){} });
+// 2026-12-01: 로그인·가입 실패를 관리자 홈 30초 문의 칸으로 보내 무엇이 막혔는지 알 수 있게 함
+function reportLoginError(where, err){
+  try{
+    var S = function(v){ return { stringValue: String(v == null ? '' : v).slice(0, 1000) }; };
+    var tz = ''; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){}
+    fetch('https://firestore.googleapis.com/v1/projects/malmun-bca03/databases/(default)/documents/quickInquiries?key=AIzaSyD10IdHCDkCybMrkO5fewo0ksYFBmqwWro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
+      name: S('로그인 실패 기록'), contact: S('-'), contactType: S('system'), message: S('[로그인 실패] ' + where + ' · ' + ((err && err.code) || '') + ' · ' + ((err && err.message) || '').slice(0, 300)),
+      lang: S(localStorage.getItem('malmun_lang') || ''), page: S('login'), tz: S(tz.slice(0, 60)), ref: S((navigator.userAgent || '').slice(0, 200)), vid: S(sessionStorage.getItem('mm_vid') || ''),
+      status: S('new'), createdAt: { timestampValue: new Date().toISOString() } } }) }).catch(function(){});
+  }catch(e){}
+}
+function markHasAccount(){ try{ localStorage.setItem('malmun_has_account', '1'); }catch(e){} }
 
 function updateSubmitBtnText(){
   const lang = localStorage.getItem('malmun_lang') || 'ko';
@@ -372,9 +386,16 @@ async function handleOAuth(provider){
     if(window.gtag && result.additionalUserInfo && result.additionalUserInfo.isNewUser){
       gtag('event', 'student_signup_complete');
     }
+    markHasAccount();
     afterLogin();
   }catch(err){
     console.error(err);
+    if(err && (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request')) return; // 손님이 스스로 닫은 것
+    reportLoginError('google', err);
+    if(err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment' || err.code === 'auth/web-storage-unsupported')){
+      alert(({ ko: '이 브라우저에서는 Google 창이 열리지 않아요. 아래 이메일로 가입해 주세요.', en: "Google sign-in can't open in this browser. Please sign up with your email below.", ja: 'このブラウザではGoogleログインが開けません。下のメールで登録してください。' })[lang]);
+      switchTab('signup'); var em = document.getElementById('emailInput'); if(em) em.focus(); return;
+    }
     alert(({ ko: '로그인에 실패했습니다: ', en: 'Login failed: ', ja: 'ログインに失敗しました：' })[lang] + err.message);
   }
 }
@@ -397,6 +418,7 @@ async function handleEmailLogin(){
       await saveUserProfile(result.user);
       await migratePendingHistory(result.user.uid);
       if(window.gtag){ gtag('event', 'student_signup_complete'); }
+      markHasAccount();
       afterLogin();
     }catch(err){
       if(err.code === 'auth/email-already-in-use'){
@@ -406,6 +428,13 @@ async function handleEmailLogin(){
           ja: 'すでに登録済みのメールアドレスです。ログインタブからログインしてください。'
         })[lang]);
       } else {
+        reportLoginError('email-signup', err);
+        if(err.code === 'auth/weak-password'){
+          alert(({ ko: '비밀번호는 6자 이상으로 해 주세요.', en: 'Please use a password of 6 or more characters.', ja: 'パスワードは6文字以上にしてください。' })[lang]); return;
+        }
+        if(err.code === 'auth/invalid-email'){
+          alert(({ ko: '이메일 주소를 다시 확인해 주세요.', en: 'Please check your email address.', ja: 'メールアドレスをご確認ください。' })[lang]); return;
+        }
         alert(({ ko: '가입에 실패했습니다: ', en: 'Sign-up failed: ', ja: '登録に失敗しました：' })[lang] + err.message);
       }
     }
@@ -413,8 +442,10 @@ async function handleEmailLogin(){
     try{
       const result = await auth.signInWithEmailAndPassword(email, password);
       await migratePendingHistory(result.user.uid);
+      markHasAccount();
       afterLogin();
     }catch(err){
+      reportLoginError('email-login', err);
       if(err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential'){
         alert(({
           ko: '가입되지 않은 이메일입니다. 회원가입 탭을 이용해주세요.',
