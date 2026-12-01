@@ -289,7 +289,7 @@ function reportLoginError(where, err){
     var S = function(v){ return { stringValue: String(v == null ? '' : v).slice(0, 1000) }; };
     var tz = ''; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){}
     fetch('https://firestore.googleapis.com/v1/projects/malmun-bca03/databases/(default)/documents/quickInquiries?key=AIzaSyD10IdHCDkCybMrkO5fewo0ksYFBmqwWro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
-      name: S('로그인 실패 기록'), contact: S('-'), contactType: S('system'), message: S('[로그인 실패] ' + where + ' · ' + ((err && err.code) || '') + ' · ' + ((err && err.message) || '').slice(0, 300)),
+      name: S('로그인 실패 기록'), contact: S('n/a'), contactType: S('system'), message: S('[로그인 실패] ' + where + ' · ' + ((err && err.code) || '') + ' · ' + ((err && err.message) || '').slice(0, 300)),
       lang: S(localStorage.getItem('malmun_lang') || ''), page: S('login'), tz: S(tz.slice(0, 60)), ref: S((navigator.userAgent || '').slice(0, 200)), vid: S(sessionStorage.getItem('mm_vid') || ''),
       status: S('new'), createdAt: { timestampValue: new Date().toISOString() } } }) }).catch(function(){});
   }catch(e){}

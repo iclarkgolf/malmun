@@ -149,23 +149,26 @@ button[aria-label]:has(> svg:only-child){ padding:11px; margin:-11px; }
     </div>
   </div>
 
-  <!-- 2026-12-01: 말문 라운지 바로가기 (최근 한마디가 보임) -->
-  <a href="lounge.html" id="loungeLink" style="display:block; background:#2C2C2A; color:#fff; border-radius:16px; padding:16px 18px; margin:6px 0 10px;">
-    <span style="display:block; font-size:16px; font-weight:700;" id="lgT">💬 말문 라운지 · Lounge →</span>
-    <span style="display:block; font-size:13px; color:#EF9F27; margin-top:4px;" id="lgS">튜터와 학생이 한국어·영어로 같이 수다 떠는 곳 · Chat in Korean or English</span>
-    <span style="display:block; font-size:13px; color:#ddd; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="lgLast"></span>
-  </a>
-  <script>
-  (function(){ try{ var t = setInterval(function(){ if(!window.firebase || !firebase.apps || !firebase.apps.length) return; clearInterval(t);
-    firebase.firestore().collection('loungeMessages').orderBy('createdAt', 'desc').limit(1).get().then(function(s){ if(s.empty) return; var m = s.docs[0].data() || {}; if(m.hidden) return;
-      document.getElementById('lgLast').textContent = '“' + String(m.text || '').slice(0, 80) + '” — ' + String(m.name || ''); }).catch(function(){}); }, 400); setTimeout(function(){ clearInterval(t); }, 15000); }catch(e){} })();
-  </script>
+<!-- 2026-12-01 커뮤니티는 하나: 이야기(라운지) · 서울 정보 · 한국어 글 세 칸을 오가는 탭 -->
+<style>
+  .cm-tabs{ display:flex; gap:6px; margin:8px 0 14px; }
+  .cm-tabs a{ flex:1; text-align:center; border:1.5px solid #E8E4D8; background:#fff; border-radius:12px; padding:10px 4px; font-size:13.5px; font-weight:700; color:#5F5E5A; text-decoration:none; white-space:nowrap; }
+  .cm-tabs a.on{ border-color:#EF9F27; background:#FFF3E0; color:#412402; }
+</style>
+<nav class="cm-tabs" aria-label="Community">
+  <a href="lounge.html" data-k="talk">💬 이야기</a>
+  <a href="seoul-board.html" data-k="seoul">📍 서울 정보</a>
+  <a href="blog.html" data-k="posts" class="on">📝 한국어 글</a>
+</nav>
+<script>
+(function(){
+  var N = { ko:{talk:'💬 이야기',seoul:'📍 서울 정보',posts:'📝 한국어 글'}, en:{talk:'💬 Chat',seoul:'📍 Seoul tips',posts:'📝 Korean posts'}, ja:{talk:'💬 おしゃべり',seoul:'📍 ソウル情報',posts:'📝 韓国語の記事'} };
+  function put(){ var l = 'ko'; try{ l = localStorage.getItem('malmun_lang') || 'ko'; }catch(e){} var d = N[l] || N.ko;
+    document.querySelectorAll('.cm-tabs a').forEach(function(a){ a.textContent = d[a.getAttribute('data-k')]; }); }
+  put(); document.addEventListener('click', function(){ setTimeout(put, 60); }, true);
+})();
+</script>
 
-  <!-- 2026-11-09: 서울 정보 나눔터 바로가기 -->
-  <a href="seoul-board.html" id="seoulBoardLink" style="display:block; background:radial-gradient(120% 160% at 15% 0%,#1b2d4a 0%,#0b1222 60%,#070b16 100%); color:#E6F6FF; border-radius:16px; padding:16px 18px; margin:6px 0 16px;">
-    <span style="display:block; font-size:16px; font-weight:700;" id="sbT">서울 정보 나눔터 →</span>
-    <span style="display:block; font-size:13px; color:#B9E9FF; margin-top:4px;" id="sbS">서울의 맛집, 볼거리, 교통 꿀팁을 누구나 나누는 게시판</span>
-  </a>
 
 
   <!-- 2026-11-07: 검색엔진이 "빈 페이지(Soft 404)"로 보지 않도록 고정 소개글 -->

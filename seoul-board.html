@@ -141,6 +141,26 @@
     <div class="langs"><button data-l="ko">한국어</button><button data-l="en">English</button><button data-l="ja">日本語</button></div>
   </div>
 
+  <!-- 2026-12-01 커뮤니티는 하나: 이야기(라운지) · 서울 정보 · 한국어 글 세 칸을 오가는 탭 -->
+  <style>
+    .cm-tabs{ display:flex; gap:6px; margin:8px 0 14px; }
+    .cm-tabs a{ flex:1; text-align:center; border:1.5px solid #E8E4D8; background:#fff; border-radius:12px; padding:10px 4px; font-size:13.5px; font-weight:700; color:#5F5E5A; text-decoration:none; white-space:nowrap; }
+    .cm-tabs a.on{ border-color:#EF9F27; background:#FFF3E0; color:#412402; }
+  </style>
+  <nav class="cm-tabs" aria-label="Community">
+    <a href="lounge.html" data-k="talk">💬 이야기</a>
+    <a href="seoul-board.html" data-k="seoul" class="on">📍 서울 정보</a>
+    <a href="blog.html" data-k="posts">📝 한국어 글</a>
+  </nav>
+  <script>
+  (function(){
+    var N = { ko:{talk:'💬 이야기',seoul:'📍 서울 정보',posts:'📝 한국어 글'}, en:{talk:'💬 Chat',seoul:'📍 Seoul tips',posts:'📝 Korean posts'}, ja:{talk:'💬 おしゃべり',seoul:'📍 ソウル情報',posts:'📝 韓国語の記事'} };
+    function put(){ var l = 'ko'; try{ l = localStorage.getItem('malmun_lang') || 'ko'; }catch(e){} var d = N[l] || N.ko;
+      document.querySelectorAll('.cm-tabs a').forEach(function(a){ a.textContent = d[a.getAttribute('data-k')]; }); }
+    put(); document.addEventListener('click', function(){ setTimeout(put, 60); }, true);
+  })();
+  </script>
+  
   <div class="hero">
     <h1 id="tTitle">서울 정보 나눔터</h1>
     <p id="tSub">서울의 맛집, 볼거리, 교통 꿀팁을 누구나 나눠요. 한국어 학습자와 한국 사람이 함께 만드는 서울 안내판이에요.</p>

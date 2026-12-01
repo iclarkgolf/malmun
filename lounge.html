@@ -16,12 +16,12 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>라운지 · Lounge | 말문 Malmun</title>
-<meta name="description" content="Chat with Korean tutors and other learners. Write in Korean or English, everyone reads it in their own language. 말문 라운지, 튜터와 학생이 함께 이야기하는 곳.">
+<title>이야기방 · Chat | 말문 Malmun</title>
+<meta name="description" content="Chat with Korean tutors and other learners. Write in Korean or English, everyone reads it in their own language. 말문 이야기방, 튜터와 학생이 함께 이야기하는 곳.">
 <link rel="canonical" href="https://malmunkorean.com/lounge.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="말문 Malmun">
-<meta property="og:title" content="Lounge · 라운지 | 말문 Malmun">
+<meta property="og:title" content="Chat · 이야기방 | 말문 Malmun">
 <meta property="og:description" content="Chat with Korean tutors and other learners. Korean and English side by side.">
 <meta property="og:url" content="https://malmunkorean.com/lounge.html">
 <meta property="og:image" content="https://malmunkorean.com/pj-hero.jpg">
@@ -82,12 +82,33 @@
     <a class="back" href="index.html" id="tBack">← 홈</a>
     <div class="langs"><button data-l="ko">한국어</button><button data-l="en">English</button><button data-l="ja">日本語</button></div>
   </div>
+  <div style="padding:0 16px;">
+<!-- 2026-12-01 커뮤니티는 하나: 이야기(라운지) · 서울 정보 · 한국어 글 세 칸을 오가는 탭 -->
+<style>
+  .cm-tabs{ display:flex; gap:6px; margin:8px 0 14px; }
+  .cm-tabs a{ flex:1; text-align:center; border:1.5px solid #E8E4D8; background:#fff; border-radius:12px; padding:10px 4px; font-size:13.5px; font-weight:700; color:#5F5E5A; text-decoration:none; white-space:nowrap; }
+  .cm-tabs a.on{ border-color:#EF9F27; background:#FFF3E0; color:#412402; }
+</style>
+<nav class="cm-tabs" aria-label="Community">
+  <a href="lounge.html" data-k="talk" class="on">💬 이야기</a>
+  <a href="seoul-board.html" data-k="seoul">📍 서울 정보</a>
+  <a href="blog.html" data-k="posts">📝 한국어 글</a>
+</nav>
+<script>
+(function(){
+  var N = { ko:{talk:'💬 이야기',seoul:'📍 서울 정보',posts:'📝 한국어 글'}, en:{talk:'💬 Chat',seoul:'📍 Seoul tips',posts:'📝 Korean posts'}, ja:{talk:'💬 おしゃべり',seoul:'📍 ソウル情報',posts:'📝 韓国語の記事'} };
+  function put(){ var l = 'ko'; try{ l = localStorage.getItem('malmun_lang') || 'ko'; }catch(e){} var d = N[l] || N.ko;
+    document.querySelectorAll('.cm-tabs a').forEach(function(a){ a.textContent = d[a.getAttribute('data-k')]; }); }
+  put(); document.addEventListener('click', function(){ setTimeout(put, 60); }, true);
+})();
+</script>
+  </div>
   <div class="head">
-    <h1 id="tTitle">말문 라운지</h1>
+    <h1 id="tTitle">이야기방</h1>
     <p id="tSub">튜터와 학생이 함께 이야기하는 곳이에요. 한국어로 써도, 영어로 써도 서로 자기 말로 읽어요.</p>
   </div>
   <div class="tabs" id="tabs">
-    <button data-room="all" class="on" id="tabAll">모두의 라운지</button>
+    <button data-room="all" class="on" id="tabAll">모두의 이야기방</button>
     <button data-room="tutor" class="tutor" id="tabTutor" style="display:none;">튜터 휴게실</button>
   </div>
   <div class="msgs" id="msgs"><div class="empty" id="loadingTxt">불러오는 중...</div></div>
@@ -118,22 +139,22 @@ const ADMIN = 'tourjang@gmail.com';
 const COL = { all: 'loungeMessages', tutor: 'tutorLounge' };
 
 const T = {
-  ko: { back:'← 홈', title:'말문 라운지', sub:'튜터와 학생이 함께 이야기하는 곳이에요. 한국어로 써도, 영어로 써도 서로 자기 말로 읽어요.',
-        all:'모두의 라운지', tutor:'튜터 휴게실', tutorSub:'튜터와 수나미만 보는 방이에요. 학생은 못 봐요. 편하게 수다 떨어요.',
+  ko: { back:'← 홈', title:'이야기방', sub:'튜터와 학생이 함께 이야기하는 곳이에요. 한국어로 써도, 영어로 써도 서로 자기 말로 읽어요.',
+        all:'모두의 이야기방', tutor:'튜터 휴게실', tutorSub:'튜터와 수나미만 보는 방이에요. 학생은 못 봐요. 편하게 수다 떨어요.',
         loading:'불러오는 중...', empty:'아직 아무도 말하지 않았어요.\n첫 인사를 남겨 주세요.', emptyTutor:'튜터끼리 첫 수다를 시작해 보세요.',
         ph:'메시지를 쓰세요', send:'보내기', gate:'로그인하면 같이 이야기할 수 있어요. 구경은 그냥 해도 돼요.', login:'로그인하고 이야기하기',
-        me:'내 이름', change:'바꾸기', askName:'라운지에서 보일 이름을 써 주세요', report:'신고', del:'지우기', restore:'되살리기',
+        me:'내 이름', change:'바꾸기', askName:'이야기방에서 보일 이름을 써 주세요', report:'신고', del:'지우기', restore:'되살리기',
         hidden:'신고가 들어와 가려진 글이에요.', reported:'신고했어요. 고마워요.', delAsk:'이 글을 지울까요?', sendErr:'보내지 못했어요. 잠시 뒤 다시 해 주세요.',
         roleT:'튜터', roleS:'학생', roleP:'운영자', chips:['안녕하세요!','반가워요','처음 왔어요','오늘 날씨 어때요?'], now:'방금' },
-  en: { back:'← Home', title:'Malmun Lounge', sub:'Tutors and learners chat here. Write in Korean or English. Everyone reads it in their own language.',
-        all:'Lounge', tutor:'Tutor room', tutorSub:'Only tutors and Sunami can see this room.',
+  en: { back:'← Home', title:'Chat room', sub:'Tutors and learners chat here. Write in Korean or English. Everyone reads it in their own language.',
+        all:'Everyone', tutor:'Tutor room', tutorSub:'Only tutors and Sunami can see this room.',
         loading:'Loading...', empty:'Nobody has said anything yet.\nSay hi first. Try 안녕하세요!', emptyTutor:'Start the first chat.',
         ph:'Write a message', send:'Send', gate:'Log in to join the chat. You can just look around too.', login:'Log in to chat',
         me:'Your name', change:'Change', askName:'What name should people see?', report:'Report', del:'Delete', restore:'Restore',
         hidden:'This message was hidden after reports.', reported:'Reported. Thank you.', delAsk:'Delete this message?', sendErr:'Could not send. Please try again soon.',
         roleT:'Tutor', roleS:'Learner', roleP:'Host', chips:['안녕하세요! (Hello!)','Hi from the US','I just started Korean','What does 화이팅 mean?'], now:'now' },
-  ja: { back:'← ホーム', title:'マルムン ラウンジ', sub:'講師と学習者がおしゃべりする場所です。韓国語でも英語でも、それぞれの言葉で読めます。',
-        all:'ラウンジ', tutor:'講師ルーム', tutorSub:'講師とスナミだけが見られる部屋です。',
+  ja: { back:'← ホーム', title:'おしゃべり部屋', sub:'講師と学習者がおしゃべりする場所です。韓国語でも英語でも、それぞれの言葉で読めます。',
+        all:'みんな', tutor:'講師ルーム', tutorSub:'講師とスナミだけが見られる部屋です。',
         loading:'読み込み中...', empty:'まだ誰も話していません。\n最初のあいさつをどうぞ。', emptyTutor:'最初のおしゃべりを始めましょう。',
         ph:'メッセージを入力', send:'送信', gate:'ログインすると一緒に話せます。見るだけでもOKです。', login:'ログインして話す',
         me:'表示名', change:'変更', askName:'ラウンジで表示する名前を入力してください', report:'通報', del:'削除', restore:'元に戻す',
@@ -302,6 +323,7 @@ auth.onAuthStateChanged(async user => {
     myName = (saved || tutorName || me.displayName || (me.email || '').split('@')[0] || 'Guest').slice(0, 30);
   }
   document.getElementById('tabTutor').style.display = (role === 'tutor' || role === 'pj') ? '' : 'none';
+  document.getElementById('tabs').style.display = (role === 'tutor' || role === 'pj') ? '' : 'none'; // 학생에게는 방이 하나라 탭을 숨김
   const want = new URLSearchParams(location.search).get('room');
   if(want === 'tutor' && (role === 'tutor' || role === 'pj')) room = 'tutor';
   if(room === 'tutor' && !(role === 'tutor' || role === 'pj')) room = 'all';

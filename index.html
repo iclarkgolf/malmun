@@ -626,8 +626,7 @@
         <a href="tutors.html" data-i18n="nav.tutors">튜터</a>
         <a href="curriculum.html" data-i18n="nav.curriculum">커리큘럼</a>
         <a href="blog.html" data-i18n="nav.community">커뮤니티</a>
-        <a href="lounge.html">💬 라운지 · Lounge</a>
-        <a href="seoul-board.html">서울 정보 나눔터 · Seoul Board</a>
+        <!-- 2026-12-01 커뮤니티는 하나로: 라운지·서울 정보 나눔터는 커뮤니티 화면 안에서 들어감 -->
         <a href="pricing.html" data-i18n="mypage.pricing">요금제·패키지</a>
         <div class="divider"></div>
         <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
@@ -1420,8 +1419,8 @@ function hudL(key){
   const T = {
     label: { ko:'r/BeginnerKorean · 지금 학습자들과 나누는 대화', en:'r/BeginnerKorean · real talk with learners', ja:'r/BeginnerKorean · 学習者とのリアルな会話' },
     go:    { ko:'대화 전체 보기 →', en:'See the whole thread →', ja:'会話をすべて見る →' },
-    lLabel:{ ko:'말문 라운지 · 지금 나누는 이야기', en:'Malmun Lounge · chatting right now', ja:'マルムン ラウンジ · いまの会話' },
-    lGo:   { ko:'라운지에서 같이 이야기하기 →', en:'Join the chat →', ja:'ラウンジで話す →' }
+    lLabel:{ ko:'말문 이야기방 · 지금 나누는 이야기', en:'Malmun chat · talking right now', ja:'マルムン おしゃべり部屋 · いまの会話' },
+    lGo:   { ko:'이야기방에서 같이 이야기하기 →', en:'Join the chat →', ja:'おしゃべりに参加する →' }
   };
   return (T[key] || {})[L] || T[key].ko;
 }
