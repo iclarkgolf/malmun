@@ -153,7 +153,7 @@ const DAYS = [
   { id: 'mon', label: '월' }, { id: 'tue', label: '화' }, { id: 'wed', label: '수' },
   { id: 'thu', label: '목' }, { id: 'fri', label: '금' }, { id: 'sat', label: '토' }
 ];
-const TIMES = ['10:00', '14:00', '17:00', '19:00', '21:00'];
+const TIMES = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '17:00', '19:00', '20:00', '21:00']; // 2026-12-01 미국 손님용 아침 시간(08~12시) 추가
 
 document.getElementById('pwBtn').addEventListener('click', tryUnlock);
 document.getElementById('pwInput').addEventListener('keydown', e => { if(e.key === 'Enter') tryUnlock(); });

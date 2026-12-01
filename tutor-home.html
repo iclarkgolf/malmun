@@ -91,6 +91,17 @@
   .nav-item .ic{ font-size:18px; }
   .nav-item span{ font-size:11px; }
   .nav-item.active{ color:var(--accent); }
+  /* 2026-12-01 내 수업 시간 */
+  .av-row{ display:flex; align-items:flex-start; gap:8px; padding:8px 0; border-top:1px solid var(--card-border); }
+  .av-row:first-child{ border-top:none; }
+  .av-day{ flex:0 0 34px; font-weight:800; font-size:14px; padding-top:7px; }
+  .av-times{ display:flex; flex-wrap:wrap; gap:6px; flex:1; }
+  .av-t{ border:1.5px solid var(--card-border); background:#fff; color:var(--text); border-radius:10px; padding:7px 9px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .av-t.on{ background:#EF9F27; border-color:#EF9F27; color:#412402; font-weight:800; }
+  .av-t.am{ border-style:dashed; }
+  .av-t.am.on{ border-style:solid; }
+  .av-hint{ font-size:12.5px; color:var(--text-secondary); line-height:1.6; margin:0 0 10px; }
+  .av-msg{ font-size:13px; font-weight:700; margin-top:8px; }
 </style>
 </head>
 <body>
@@ -237,6 +248,15 @@ function renderHome(){
         <div class="btn-row"><button class="btn primary" onclick="location.href='tutor-apply.html?edit=1'">번호 등록하러 가기</button></div>
       </div>` : ''}
 
+      <div class="card" id="availCard" style="border-color:#EF9F27;">
+        <h2>🗓️ 내 수업 시간</h2>
+        <p class="av-hint">학생이 예약할 수 있는 시간을 직접 켜고 끄세요. 누르면 주황색이 켜진 시간이에요. 다 고르면 아래 「저장」을 누르세요.<br>
+        시간은 모두 한국 시간이에요. 점선 칸(아침 8시~낮 12시)은 미국에서는 전날 저녁이라 미국 학생이 예약하기 좋아요.</p>
+        <div id="availBox"><p class="empty">불러오는 중...</p></div>
+        <div class="btn-row"><button class="btn primary" id="availSave" onclick="saveMyAvail()">저장</button></div>
+        <p class="av-msg" id="availMsg"></p>
+      </div>
+
       <div class="card" id="chatCard" style="display:none;">
         <h2>💬 튜터 단톡방</h2>
         <p class="desc">PJ와 튜터들이 바로바로 소식을 주고받는 카카오톡 방이에요.</p>
@@ -245,7 +265,7 @@ function renderHome(){
 
       <div class="card">
         <h2>내 프로필</h2>
-        <p class="desc">학생들이 보는 내 소개 카드예요. 사진·이름·소개글은 직접 고칠 수 있고, 수업료·가능 시간은 PJ에게 말씀해주세요.</p>
+        <p class="desc">학생들이 보는 내 소개 카드예요. 사진·이름·소개글은 직접 고칠 수 있고, 수업료는 PJ에게 말씀해주세요. 수업 가능 시간은 맨 위 「내 수업 시간」에서 직접 정해요.</p>
         <div class="btn-row">
           <button class="btn" onclick="location.href='tutor-profile.html?id=${esc(app.tutorId)}'">👀 학생에게 보이는 모습</button>
           <button class="btn primary" onclick="location.href='tutor-apply.html?edit=1'">✏️ 프로필 수정</button>
@@ -312,11 +332,40 @@ function renderHome(){
   document.getElementById('content').innerHTML = html;
   loadNotices();
   if(isApproved){
+    renderMyAvail();
     renderAccount();
     loadChatLink();
     loadMyBookings();
     loadMyDone();
   }
+}
+
+/* ───── 2026-12-01 내 수업 시간: 튜터가 직접 정함 (tutors/{tutorId}.availability, 예약 화면과 같은 값) ───── */
+const AV_DAYS = [['mon','월'],['tue','화'],['wed','수'],['thu','목'],['fri','금'],['sat','토'],['sun','일']];
+const AV_TIMES = ['08:00','09:00','10:00','11:00','12:00','14:00','17:00','19:00','20:00','21:00'];
+function renderMyAvail(){
+  const box = document.getElementById('availBox'); if(!box) return;
+  const av = (card && card.availability) || {};
+  box.innerHTML = AV_DAYS.map(([id, label]) => `
+    <div class="av-row"><span class="av-day">${label}</span><div class="av-times" data-day="${id}">
+      ${AV_TIMES.map(t => `<button type="button" class="av-t${(av[id] || []).includes(t) ? ' on' : ''}${(+t.slice(0,2)) <= 12 ? ' am' : ''}" data-time="${t}" onclick="this.classList.toggle('on'); document.getElementById('availMsg').textContent='';">${t}</button>`).join('')}
+    </div></div>`).join('');
+}
+async function saveMyAvail(){
+  const msg = document.getElementById('availMsg'), btn = document.getElementById('availSave');
+  if(!app || !app.tutorId){ msg.style.color = '#b91c1c'; msg.textContent = '튜터 카드가 아직 없어요. PJ에게 알려 주세요.'; return; }
+  const availability = {};
+  AV_DAYS.forEach(([id]) => { availability[id] = [...document.querySelectorAll(`.av-times[data-day="${id}"] .av-t.on`)].map(b => b.dataset.time); });
+  btn.disabled = true; btn.textContent = '저장 중...'; msg.textContent = '';
+  try{
+    await db.collection('tutors').doc(app.tutorId).update({ availability });
+    if(card) card.availability = availability;
+    const n = Object.values(availability).reduce((a, x) => a + x.length, 0);
+    msg.style.color = '#15803d'; msg.textContent = '저장했어요. 이제 학생 예약 화면에 ' + n + '칸이 열려 있어요.';
+  }catch(e){
+    console.error('수업 시간 저장 실패', e);
+    msg.style.color = '#b91c1c'; msg.textContent = '저장이 안 됐어요. 카톡으로 PJ에게 알려 주세요. (' + (e.code || e.message || '') + ')';
+  }finally{ btn.disabled = false; btn.textContent = '저장'; }
 }
 
 /* ───── 튜터 단톡방 링크 (튜터 즉석 연락 화면에서 PJ가 저장) ───── */
