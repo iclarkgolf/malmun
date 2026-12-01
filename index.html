@@ -1550,6 +1550,8 @@ function countUpText(el, target, formatFn, duration){
     function maybe(){ if(Date.now() - lastSent > 5000){ lastSent = Date.now(); send(true); } }
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') maybe(); });
     window.addEventListener('pagehide', maybe);
+    // 2026-12-01: 레딧 앱 등 휴대폰 앱 안 브라우저는 닫을 때 신호를 안 보내 머문 시간이 0초로 남음 → 10·30·60·120초에 한 번씩 미리 기록
+    [10, 30, 60, 120].forEach(function(s){ setTimeout(function(){ if(document.visibilityState !== 'hidden'){ lastSent = Date.now(); send(false); } }, s * 1000); });
   }
 
   /* ── 30초 문의 (영어·일본어 화면에서만) ── */
@@ -1624,7 +1626,11 @@ function countUpText(el, target, formatFn, duration){
   var seen = false, korean = false;
   try{ seen = localStorage.getItem('mm_welcomed') === '1'; }catch(e){}
   try{ korean = /^ko/i.test(navigator.language || '') && (localStorage.getItem('malmun_lang') || 'ko') === 'ko'; }catch(e){}
-  if(!force && (isBot || seen || korean)) return;
+  // 2026-12-01: 레딧에서 온 손님은 위쪽 환영 띠 → 영어 입구 페이지(hello.html)로 바로 안내하므로 긴 환영식은 건너뜀 (휴대폰에서 20초 검은 화면에 바로 나가 버리던 문제)
+  var fromReddit = false;
+  try{ var rh = document.referrer ? new URL(document.referrer).hostname : ''; var qq = new URLSearchParams(location.search);
+    fromReddit = /(^|\.)reddit\.com$|redd\.it$/i.test(rh) || /reddit/i.test(qq.get('utm_source') || qq.get('ref') || '') || sessionStorage.getItem('mm_from_reddit') === '1'; }catch(e){}
+  if(!force && (isBot || seen || korean || fromReddit)) return;
   var LINES = [
     [['Welcome to Malmun.','big'],['We are honest with you.',''],['We just started.','']],
     [['We do not have any students yet.',''],['You can be our first student.','em']],
@@ -1673,7 +1679,7 @@ function countUpText(el, target, formatFn, duration){
   + '#mmw .seal{position:absolute;right:10px;top:10px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c0392b,#7d1c13);color:#fbe9d0;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans KR",sans-serif;font-size:18px;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.35);transform:rotate(-12deg)}'
   + '#mmw .go{margin-top:12px;display:inline-block;padding:12px 34px;border-radius:100px;background:#1f2a44;color:#f3ead7;font-family:"Noto Sans KR",sans-serif;font-size:17px;font-weight:700;border:none;cursor:pointer}'
   + '#mmw .go small{display:block;font-family:Nunito,sans-serif;font-size:12px;font-weight:600;opacity:.75;letter-spacing:2px}'
-  + '#mmw .skip{position:absolute;right:16px;bottom:14px;font-size:13px;color:rgba(243,234,215,.4);cursor:pointer;background:none;border:none;font-family:inherit}';
+  + '#mmw .skip{position:absolute;right:14px;bottom:max(14px,env(safe-area-inset-bottom));font-size:15px;font-weight:700;color:#f3ead7;cursor:pointer;background:rgba(243,234,215,.14);border:1px solid rgba(243,234,215,.45);border-radius:100px;padding:9px 18px;font-family:inherit}';
   document.head.appendChild(css);
   var d = new Date(), date = d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
   var w = document.createElement('div'); w.id = 'mmw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Welcome');
@@ -1694,7 +1700,7 @@ function countUpText(el, target, formatFn, duration){
     + '<button class="fbs" type="button" id="mmwFbSend">Send</button><div class="fbmsg" id="mmwFbMsg"></div></div></div>'
     + '<div class="meta"><span>' + date + '</span><span><b>Malmun Tutors</b></span></div>'
     + '<button class="go" type="button" id="mmwGo">들어가세요<small>COME IN</small></button></div>'
-    + '<button class="skip" type="button" id="mmwSkip">skip</button>';
+    + '<button class="skip" type="button" id="mmwSkip">Skip &rsaquo;</button>';
   // 바탕글: 세종대왕 훈민정음 서문 (현대어 풀이)
   var pre = document.createElement('div'); pre.className = 'pre';
   pre.textContent = '나라의 말이 중국과 달라 한자와 서로 잘 통하지 아니하므로 어리석은 백성이 말하고 싶은 것이 있어도 마침내 제 뜻을 펴지 못하는 사람이 많다 내가 이를 불쌍히 여겨 새로 스물여덟 글자를 만드니 사람마다 쉽게 익혀 날마다 쓰는 데 편하게 하고자 할 따름이다 세종';

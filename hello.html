@@ -322,6 +322,8 @@ try{ if(!localStorage.getItem('malmun_lang')) localStorage.setItem('malmun_lang'
     var maybe = function(){ if(Date.now() - lastSent > 5000){ lastSent = Date.now(); send(true); } };
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') maybe(); });
     window.addEventListener('pagehide', maybe);
+    // 2026-12-01: 레딧 앱 안 브라우저는 닫을 때 신호를 안 보내 머문 시간이 0초로 남음 → 10·30·60·120초에 미리 기록
+    [10, 30, 60, 120].forEach(function(s){ setTimeout(function(){ if(document.visibilityState !== 'hidden'){ lastSent = Date.now(); send(false); } }, s * 1000); });
   }
 
   /* ── 퀴즈 ── */
