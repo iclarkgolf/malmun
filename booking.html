@@ -91,6 +91,9 @@
   .slot.selected{ background:var(--accent); color:var(--accent-text); border:none; font-weight:600; }
   .slot.booked{ color:var(--text-muted); background:#f2efe6; cursor:not-allowed; text-decoration:line-through; }
   .empty-note{ font-size:12px; color:var(--text-muted); padding:0 0 18px; }
+  .slot small{ display:block; font-size:11px; font-weight:600; color:#B45309; margin-top:2px; }
+  .slot.selected small{ color:inherit; opacity:.85; }
+  .tz-note{ font-size:12px; color:var(--text-muted); margin:-14px 0 18px; }
 
   .login-gate{ background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:16px; margin-bottom:24px; }
   .login-gate p{ font-size:13px; color:var(--text); margin:0 0 12px; }
@@ -288,6 +291,7 @@ function buildBookingUI(){
 
     <p class="label" data-i18n="booking.chooseTime">시간 선택</p>
     <div class="slots" id="slots"></div>
+    <p class="tz-note" id="tzNote" style="display:none;"></p>
     <p class="empty-note" id="emptyNote" style="display:none;"></p>
 
     <div class="login-gate" id="loginGate">
@@ -427,8 +431,24 @@ function renderDays(){
   });
 }
 
+// 2026-12-01: 한국 시간(KST) 수업 시간을 손님 나라 시간으로 바꿔 보여 줌
+function bkTz(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } }
+function kstToLocal(dayId, time){
+  const tz = bkTz(); if(!tz || tz === 'Asia/Seoul') return '';
+  const idx = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
+  const p = String(time).split(':'), hh = +p[0], mm = +(p[1] || 0);
+  const nowK = new Date(Date.now() + 9 * 3600 * 1000);
+  const add = (idx[dayId] != null) ? (idx[dayId] - nowK.getUTCDay() + 7) % 7 : 0;
+  const utc = Date.UTC(nowK.getUTCFullYear(), nowK.getUTCMonth(), nowK.getUTCDate() + add, hh - 9, mm);
+  const loc = { ko:'ko-KR', en:'en-US', ja:'ja-JP' }[currentLang] || 'en-US';
+  try{ return new Date(utc).toLocaleString(loc, { timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit' }); }catch(e){ return ''; }
+}
 function renderSlots(){
   const container = document.getElementById('slots');
+  const tzNote = document.getElementById('tzNote');
+  if(tzNote){ const tz = bkTz(); const show = !!(selectedDay && tz && tz !== 'Asia/Seoul');
+    tzNote.style.display = show ? 'block' : 'none';
+    if(show) tzNote.textContent = ({ ko: '위 시간은 한국 시간이에요. 주황색 글씨가 내 시간이에요 (' , en: 'Times are Korea time. The orange line is your time (', ja: '上は韓国時間です。オレンジ色があなたの時間です（' })[currentLang] + tz.split('/').pop().replace(/_/g, ' ') + (currentLang === 'ja' ? '）' : ')'); }
   const emptyNote = document.getElementById('emptyNote');
   container.innerHTML = '';
 
@@ -452,6 +472,8 @@ function renderSlots(){
     const btn = document.createElement('button');
     btn.className = 'slot' + (selectedTime === time ? ' selected' : '') + (isBooked ? ' booked' : '');
     btn.textContent = time;
+    const lt = kstToLocal(selectedDay, time);
+    if(lt){ const sm = document.createElement('small'); sm.textContent = lt; btn.appendChild(sm); }
     if(!isBooked){
       btn.addEventListener('click', () => { selectedTime = time; renderSlots(); updatePayState(); });
     }
