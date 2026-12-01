@@ -149,6 +149,7 @@ button[aria-label]:has(> svg:only-child){ padding:11px; margin:-11px; }
     <p class="label" id="tTimeLabel"></p>
     <select id="timeSelect"></select>
     <p class="hint" id="tTimeHint"></p>
+    <p class="hint" id="tLocalTime" style="display:none;font-weight:700;color:#B45309;"></p>
 
     <p class="label" id="tMsgLabel"></p>
     <textarea id="msgInput"></textarea>
@@ -275,8 +276,27 @@ function renderStatic(){
   document.querySelectorAll('.day').forEach(el => el.addEventListener('click', () => {
     selectedDay = el.dataset.day;
     document.querySelectorAll('.day').forEach(x => x.classList.toggle('selected', x === el));
+    showLocalTime();
   }));
   renderStatus();
+  showLocalTime();
+}
+// 2026-12-01: 한국 시간을 손님 나라 시간으로 바꿔 보여 줌 (미국 손님은 KST만 보면 몇 시인지 몰라 멈춤)
+function showLocalTime(){
+  const el = document.getElementById('tLocalTime'); if(!el) return;
+  let tz = ''; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){}
+  const tmEl = document.getElementById('timeSelect');
+  if(!tz || tz === 'Asia/Seoul' || !tmEl || !tmEl.value){ el.style.display = 'none'; return; }
+  const idx = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
+  const p = tmEl.value.split(':'), hh = +p[0], mm = +(p[1] || 0);
+  const nowK = new Date(Date.now() + 9 * 3600 * 1000);
+  let add = 0; if(selectedDay && idx[selectedDay] != null){ add = (idx[selectedDay] - nowK.getUTCDay() + 7) % 7; }
+  const utc = Date.UTC(nowK.getUTCFullYear(), nowK.getUTCMonth(), nowK.getUTCDate() + add, hh - 9, mm);
+  const loc = { ko:'ko-KR', en:'en-US', ja:'ja-JP' }[lang] || 'en-US';
+  const s = new Date(utc).toLocaleString(loc, { timeZone: tz, weekday: selectedDay ? 'short' : undefined, hour: 'numeric', minute: '2-digit' });
+  const city = tz.split('/').pop().replace(/_/g, ' ');
+  el.textContent = ({ ko: '내 시간으로는 ', en: 'In your time: ', ja: 'あなたの時間では ' })[lang] + s + ' (' + city + ')';
+  el.style.display = 'block';
 }
 
 function setLang(l){
@@ -398,6 +418,7 @@ async function sendRequest(){
 }
 
 document.getElementById('timeSelect').innerHTML = TIMES.map(tm => `<option value="${tm}"${tm === '20:00' ? ' selected' : ''}>${tm}</option>`).join('');
+document.getElementById('timeSelect').addEventListener('change', showLocalTime); showLocalTime();
 document.getElementById('sendBtn').addEventListener('click', sendRequest);
 renderStatic();
 loadTutor();

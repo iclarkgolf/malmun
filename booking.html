@@ -692,6 +692,7 @@ async function handleConfirm(){
 }
 
 async function loadTutor(){
+  try{ applyLang(currentLang); }catch(e){} // 2026-12-01: 튜터를 못 찾아도 제목·언어 표시는 고른 언어로
   if(!currentTutorId){
     document.getElementById('bookingBody').innerHTML = `<p class="loading">${tr('booking.notFound')}</p>`;
     return;

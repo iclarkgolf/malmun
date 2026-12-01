@@ -392,6 +392,10 @@ function tr(key){
 
 function applyLang(lang){
   currentLang = lang;
+  // 2026-12-01: 영어 화면에서는 카드에 달러 금액도 바로 보여 줌 (미국 손님은 원화만 보면 얼마인지 몰라 멈춤)
+  try{ [['5',0],['10',1]].forEach(function(x){ var card = document.querySelectorAll('.price-card')[x[1]]; if(!card) return;
+    var u = card.querySelector('.usd-hint'); if(!u){ u = document.createElement('p'); u.className = 'usd-hint'; u.style.cssText = 'margin:4px 0 0;font-size:13px;font-weight:700;color:#B45309;'; var a = card.querySelector('.amount'); if(a) a.after(u); else card.appendChild(u); }
+    u.textContent = 'about US$' + PACKAGES[x[0]].usd + ' · pay by card or PayPal'; u.style.display = (lang === 'en') ? 'block' : 'none'; }); }catch(e){}
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');

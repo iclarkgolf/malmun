@@ -225,7 +225,7 @@
   <div class="stats">
     <div class="stat-card"><p class="num" id="statLessonCount">0</p><p class="label" data-i18n="mypage.completed">예약한 수업</p></div>
     <div class="stat-card"><p class="num" id="statProgress">0%</p><p class="label" id="statProgressLabel">진도율</p></div>
-    <div class="stat-card"><p class="num" id="statStreak">0주</p><p class="label" data-i18n="mypage.streak">연속 출석</p></div>
+    <div class="stat-card"><p class="num" id="statStreak">0</p><p class="label" data-i18n="mypage.streak">연속 출석</p></div>
   </div>
 
   <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;" data-i18n="mypage.historyTitle">나의 학습 히스토리</p>
@@ -507,7 +507,7 @@ async function loadHistory(uid){
     // ── 연속 출석 스트릭: 튜터가 남긴 "수업 정리"(lesson_summary) 기록 기준 ──
     // 예약만으로는 실제로 수업을 들었는지 알 수 없어서, 튜터가 수업 후 노트를 남긴 주(week) 기준으로 계산합니다.
     const summaries = entries.filter(e => e.type === 'lesson_summary');
-    document.getElementById('statStreak').textContent = computeStreak(summaries) + '주';
+    document.getElementById('statStreak').textContent = computeStreak(summaries) + (({ en:' wk', ja:'週' })[localStorage.getItem('malmun_lang') || 'ko'] || '주');
 
     // ── 다음 수업: 가장 최근 예약 기록을 그대로 사용 (진짜 데이터) ──
     if(bookings.length > 0){
