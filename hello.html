@@ -96,6 +96,12 @@ try{ if(!localStorage.getItem('malmun_lang')) localStorage.setItem('malmun_lang'
   .form .note{ font-size:12.5px; color:#9FC6DA; margin-top:8px; text-align:center; }
   .form .msg{ font-size:13.5px; color:#FFB4A0; margin-top:8px; text-align:center; }
 
+  .wall{ margin-top:16px; border-top:1px solid rgba(185,233,255,.25); padding-top:14px; }
+  .wall h3{ margin:0 0 8px; font-size:15px; color:#fff; }
+  .wall .w-list{ display:flex; flex-wrap:wrap; gap:6px; }
+  .wall .w-list span{ background:rgba(255,255,255,.08); border:1px solid rgba(185,233,255,.25); border-radius:999px; padding:5px 10px; font-size:13px; color:#E6F6FF; }
+  .wall .w-list b{ color:#E0C27A; margin-right:4px; }
+  .wall .w-left{ font-size:13px; color:#B9E9FF; margin-top:8px; }
   .cert{ display:none; background:#FFFDF7; color:#2C2C2A; border-radius:14px; padding:22px 18px; text-align:center; border:2px solid #E0C27A; box-shadow:inset 0 0 0 6px #FFFDF7, inset 0 0 0 7px #E0C27A; font-family:'Courier New',Courier,monospace; }
   .cert .c1{ font-size:12px; letter-spacing:3px; color:#8A6A1F; }
   .cert .c2{ font-size:21px; font-weight:700; margin:8px 0 2px; font-family:Georgia,'Times New Roman',serif; }
@@ -238,12 +244,19 @@ try{ if(!localStorage.getItem('malmun_lang')) localStorage.setItem('malmun_lang'
 
       <div class="cert" id="cert">
         <div class="c1">말문 · MALMUN KOREAN</div>
-        <div class="c2">Founding Member</div>
+        <div class="c2">Founding Member <span id="certNo"></span></div>
         <div class="c3">One of the first 100</div>
         <div class="cname" id="certName"></div>
         <div class="c3" id="certDate"></div>
         <div class="c4">Welcome to Malmun. I will send you your member number and a short hello within a day. Talk soon.</div>
         <div class="sign">Sunami (수나미)</div>
+      </div>
+
+      <!-- 2026-12-01 창립 멤버 이름 벽: 이름과 사는 곳만 보임 (연락처는 안 보임) -->
+      <div class="wall" id="wall" style="display:none">
+        <h3>Our founding members</h3>
+        <div class="w-list" id="wallList"></div>
+        <div class="w-left" id="wallLeft"></div>
       </div>
     </div>
   </section>
@@ -382,9 +395,29 @@ try{ if(!localStorage.getItem('malmun_lang')) localStorage.setItem('malmun_lang'
     }
   }).catch(function(){});
 
+  /* ── 2026-12-01 창립 멤버 이름 벽 (founders: 이름·사는 곳·날짜만, 먼저 온 순서가 번호) ── */
+  function loadWall(){
+    return fetch(BASE.replace(/documents\/$/, 'documents:runQuery') + '?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: {
+      from: [{ collectionId: 'founders' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }], limit: 100 } }) })
+    .then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){
+      var list = (rows || []).filter(function(x){ return x.document; }).map(function(x){ var f = x.document.fields || {};
+        return { id: x.document.name.split('/').pop(), name: (f.name || {}).stringValue || '', place: (f.place || {}).stringValue || '' }; });
+      var box = document.getElementById('wallList');
+      if(list.length){
+        box.innerHTML = list.map(function(m, i){ var e = function(t){ var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+          return '<span><b>#' + (i + 1) + '</b>' + e(m.name) + (m.place ? ' · ' + e(m.place) : '') + '</span>'; }).join('');
+        document.getElementById('wallLeft').textContent = (100 - list.length > 0 ? (100 - list.length) + ' spots left out of 100.' : 'All 100 spots are taken. Thank you!');
+        document.getElementById('wall').style.display = 'block';
+      }
+      return list;
+    }).catch(function(){ return []; });
+  }
+  loadWall();
+
   /* ── 창립 멤버 신청 → quickInquiries에 저장 (관리자 홈 「30초 문의」에 나옴) + PJ에게 메일 알림 ── */
   var go = document.getElementById('fmGo');
-  function showCert(name, when){
+  function showCert(name, when, no){
+    if(no) document.getElementById('certNo').textContent = '#' + no;
     document.getElementById('joinForm').style.display = 'none';
     document.getElementById('certName').textContent = name;
     document.getElementById('certDate').textContent = 'Joined ' + when;
@@ -392,7 +425,7 @@ try{ if(!localStorage.getItem('malmun_lang')) localStorage.setItem('malmun_lang'
   }
   try{
     var saved = JSON.parse(localStorage.getItem('mm_founding') || 'null');
-    if(saved && saved.name) showCert(saved.name, saved.when);
+    if(saved && saved.name) showCert(saved.name, saved.when, saved.no);
   }catch(e){}
   go.addEventListener('click', function(){
     var n = document.getElementById('fmName').value.trim();
@@ -415,8 +448,15 @@ try{ if(!localStorage.getItem('malmun_lang')) localStorage.setItem('malmun_lang'
         studentName: n, studentEmail: ty + ': ' + v, tutorName: 'PJ', dayLabel: '[창립 멤버 신청 · 레딧 입구 페이지] ' + (co ? co + ' · ' : '') + (m || '내용 없음'), time: tz() + ' · ' + page,
         price: 0, isFreeOrientation: true, joinUrl: 'https://malmunkorean.com/admin.html' }) }); }catch(e){}
       var when = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-      try{ localStorage.setItem('mm_founding', JSON.stringify({ name: n, when: when })); localStorage.setItem('mm_qi_done', '1'); }catch(e){}
-      showCert(n, when);
+      // 2026-12-01 창립 멤버 이름 벽에 이름·사는 곳만 올리고, 몇 번째인지 번호를 받음
+      return fetch(BASE + 'founders?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
+        name: S(n.slice(0, 40)), place: S(co.slice(0, 40)), createdAt: { timestampValue: new Date().toISOString() } } }) })
+      .then(function(r2){ return r2.ok ? r2.json() : null; }).catch(function(){ return null; })
+      .then(function(doc){ return loadWall().then(function(list){ var id = doc && doc.name ? doc.name.split('/').pop() : ''; var i = list.findIndex(function(x){ return x.id === id; }); return i >= 0 ? i + 1 : 0; }); })
+      .then(function(no){
+        try{ localStorage.setItem('mm_founding', JSON.stringify({ name: n, when: when, no: no || '' })); localStorage.setItem('mm_qi_done', '1'); }catch(e){}
+        showCert(n, when, no);
+      });
     }).catch(function(){
       go.disabled = false; go.textContent = 'Become a founding member';
       box.textContent = 'Sorry, it did not send. Please try again.';

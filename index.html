@@ -649,6 +649,49 @@
   </div>
 </div>
 
+<!-- 2026-12-01 오늘의 한마디: 매일 하나씩 바뀌는 한국어 표현 (외국어 화면에서만, 데이터 없이 이 안의 목록으로 돌아감) -->
+<div id="todayKo" style="display:none; max-width:640px; margin:14px auto 4px; padding:0 16px;">
+  <div style="background:#fff; border:1.5px solid #EF9F27; border-radius:16px; padding:14px 16px;">
+    <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:#D85A30;"><span id="tkLabel">Today's Korean</span><span id="tkDate"></span></div>
+    <div id="tkWord" style="font-size:24px; font-weight:800; margin:6px 0 2px;"></div>
+    <div id="tkRom" style="font-size:13px; color:#8A8880;"></div>
+    <button type="button" id="tkBtn" style="margin-top:10px; border:none; background:#FFF3E0; color:#412402; font-weight:700; font-size:14px; border-radius:10px; padding:9px 14px; cursor:pointer; font-family:inherit;">Tap to see what it means</button>
+    <div id="tkMean" style="display:none; font-size:15px; line-height:1.6; margin-top:10px;"></div>
+    <div id="tkNext" style="display:none; font-size:12.5px; color:#8A8880; margin-top:6px;">A new one tomorrow. See you then.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var W = [
+    ['수고하셨습니다','su-go-ha-syeot-seum-ni-da','You worked hard. Koreans say it at the end of work, a class, or even a long meeting. It is a thank you and a goodbye at the same time.'],
+    ['밥 먹었어요?','bap meo-geo-sseo-yo','Did you eat? It is really a hello. Just say "Yes, did you?" You don\'t need to tell them your menu.'],
+    ['들어가세요','deu-reo-ga-se-yo','Go in. People say it when you leave, like "get home safe." It sounds strange, but it is kind.'],
+    ['시원하다','si-won-ha-da','Cool and fresh. Koreans also say it about hot soup that feels good in your body.'],
+    ['아무거나','a-mu-geo-na','Anything. But be careful. When a friend says this, they often want something special.'],
+    ['괜찮아요','gwaen-cha-na-yo','It is okay. It can mean yes, no, or "please stop." Watch their face.'],
+    ['설마','seol-ma','Surely not. "설마가 사람 잡는다" means the thing you thought would never happen just happened.'],
+    ['글쎄요','geul-sse-yo','Well... A soft way to say "I am not sure" or even "no."'],
+    ['아 맞다','a mat-da','Oh right! You say it when you suddenly remember something you forgot.'],
+    ['웃기시네','ut-gi-si-ne','Oh, how funny. It looks polite, but it usually means "Don\'t make me laugh."'],
+    ['가지가지 한다','ga-ji-ga-ji han-da','You do all kinds of things. It is a teasing way to say "You are too much." Nothing to do with eggplants.'],
+    ['긁?','geulk','Did that get you? Young people say it to tease a friend who looks a little upset. Use it only with close friends.'],
+    ['폼 미쳤다','pom mi-chyeot-da','Your form is crazy. It means you look or play amazingly well. Here crazy is good.'],
+    ['화이팅','hwa-i-ting','Fighting! It means "You can do it." Koreans say it before a test, a game, or a hard day.']
+  ];
+  var lang = 'ko'; try{ lang = localStorage.getItem('malmun_lang') || 'ko'; }catch(e){}
+  if(lang === 'ko') return;
+  var now = new Date(Date.now() + 9 * 3600 * 1000), day = Math.floor(now.getTime() / 86400000);
+  var w = W[day % W.length];
+  document.getElementById('tkWord').textContent = w[0];
+  document.getElementById('tkRom').textContent = w[1];
+  document.getElementById('tkMean').textContent = w[2];
+  document.getElementById('tkDate').textContent = now.toLocaleDateString('en-US', { timeZone:'UTC', month:'short', day:'numeric' });
+  if(lang === 'ja'){ document.getElementById('tkLabel').textContent = '今日の韓国語'; document.getElementById('tkBtn').textContent = 'タップして意味を見る'; document.getElementById('tkNext').textContent = 'また明日、新しい言葉があります。'; }
+  document.getElementById('tkBtn').onclick = function(){ this.style.display = 'none'; document.getElementById('tkMean').style.display = 'block'; document.getElementById('tkNext').style.display = 'block'; };
+  document.getElementById('todayKo').style.display = 'block';
+})();
+</script>
+
 <div class="hero-desktop">
   <svg class="deco-ring corner-tl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--card-border)" stroke-width="1.5" stroke-dasharray="2 7"/><circle cx="50" cy="50" r="32" fill="none" stroke="var(--card-border)" stroke-width="1.5" stroke-dasharray="2 7"/></svg>
   <svg class="deco-ring corner-br" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--accent-border)" stroke-width="1.5" stroke-dasharray="2 7"/></svg>
