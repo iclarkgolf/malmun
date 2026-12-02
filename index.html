@@ -638,6 +638,51 @@
   </div>
 </header>
 
+<!-- 2026-12-02 첫 화면 이메일 한 줄: 10초 만에 나가는 외국인도 이메일만 남길 수 있게 (외국어 화면에서만, quickInquiries → 관리자 30초 문의·메일 알림) -->
+<div id="mmMail" style="display:none; max-width:640px; margin:12px auto 0; padding:0 16px;">
+  <div style="background:#2C2C2A; color:#fff; border-radius:14px; padding:12px 14px;">
+    <div id="mmMailT" style="font-size:14.5px; font-weight:700; margin-bottom:8px; line-height:1.5;"></div>
+    <div id="mmMailF" style="display:flex; gap:6px;">
+      <input id="mmMailE" type="email" inputmode="email" autocomplete="email" maxlength="100" style="flex:1; min-width:0; border:none; border-radius:10px; padding:10px 12px; font-size:16px; font-family:inherit;">
+      <button type="button" id="mmMailB" style="border:none; background:#EF9F27; color:#412402; font-weight:800; font-size:15px; border-radius:10px; padding:10px 16px; cursor:pointer; font-family:inherit; white-space:nowrap;"></button>
+    </div>
+    <div id="mmMailM" style="font-size:13px; margin-top:6px; color:#FFD9A0;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var lang = 'ko'; try{ lang = localStorage.getItem('malmun_lang') || 'ko'; }catch(e){}
+  if(lang === 'ko') return;
+  try{ if(localStorage.getItem('mm_mail_done')) return; }catch(e){}
+  var J = lang === 'ja';
+  var T = J ? { t:'メールを残してください。スナミから直接お返事します。', ph:'あなたのメール', b:'送る', bad:'メールをもう一度確認してください。', fail:'送れませんでした。もう一度押してください。', ok:'ありがとうございます!スナミからメールを送ります。' }
+            : { t:'Leave your email. Sunami will write to you.', ph:'Your email', b:'Send', bad:'Please check your email.', fail:'Sorry, it did not send. Please try again.', ok:'Thank you! Sunami will write to you soon.' };
+  document.getElementById('mmMailT').textContent = T.t;
+  var e = document.getElementById('mmMailE'), b = document.getElementById('mmMailB'), m = document.getElementById('mmMailM');
+  e.placeholder = T.ph; b.textContent = T.b;
+  b.onclick = function(){
+    var v = e.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ m.textContent = T.bad; return; }
+    b.disabled = true; m.textContent = '';
+    var S = function(x){ return { stringValue: String(x == null ? '' : x).slice(0, 1000) }; };
+    var tz = ''; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(err){}
+    var vid = ''; try{ vid = sessionStorage.getItem('mm_vid') || ''; }catch(err){}
+    fetch('https://firestore.googleapis.com/v1/projects/malmun-bca03/databases/(default)/documents/quickInquiries?key=AIzaSyD10IdHCDkCybMrkO5fewo0ksYFBmqwWro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
+      name: S('Email only'), contact: S(v.slice(0, 100)), contactType: S('Email'), message: S('[이메일만 남김 · 첫 화면] ' + (J ? '일본어' : '영어') + ' 화면'), lang: S(lang), page: S('index.html'), tz: S(tz.slice(0, 60)),
+      ref: S((document.referrer || '').slice(0, 200)), vid: S(vid), status: S('new'), createdAt: { timestampValue: new Date().toISOString() } } }) })
+    .then(function(r){
+      if(!r.ok) throw new Error('save');
+      try{ fetch('https://script.google.com/macros/s/AKfycbz7EANVhq9AoUz-W7cFmXfyZUb0cWCIJG26Rx2TFVrUR7ehRDTRbyT1BdOANqQ7bCsiRQ/exec', { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({
+        studentName: 'Email only', studentEmail: 'Email: ' + v, tutorName: 'PJ', dayLabel: '[이메일만 남김 · 첫 화면 · ' + (J ? '일본어' : '영어') + '] ' + tz, time: tz + ' · index.html', price: 0, isFreeOrientation: true, joinUrl: 'https://malmunkorean.com/admin.html' }) }); }catch(err){}
+      try{ localStorage.setItem('mm_mail_done', '1'); }catch(err){}
+      document.getElementById('mmMailF').style.display = 'none';
+      m.style.color = '#9BE3C0'; m.style.fontWeight = '700'; m.textContent = T.ok;
+    }).catch(function(){ b.disabled = false; m.textContent = T.fail; });
+  };
+  document.getElementById('mmMail').style.display = 'block';
+})();
+</script>
+
 <!-- 2026-11-09 LIVE: 레딧에서 학습자들과 나눈 실제 대화 (블로그 글의 redditHighlights에서 자동으로 불러옴) -->
 <div class="live-hud" id="liveHud" role="region" style="display:none;" aria-label="Live conversations from Reddit">
   <div class="hud-hangul" aria-hidden="true"><span>밥 먹었어요?</span><span>수고하셨습니다</span><span>괜찮아요</span><span>말문</span><span>안녕하세요</span><span>감사합니다</span></div>
