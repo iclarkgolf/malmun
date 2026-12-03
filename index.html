@@ -1464,14 +1464,23 @@ function renderHomeTutors(){
     if(el) countUpText(el, homeTutors.length, n => n + unit);
   });
   // 히어로 모자이크: 사진 있는 튜터 최대 6명 (4명 이하면 2열)
-  // 2026-12-03 공평하게: 사진 있는 튜터가 6명보다 많으면 들어올 때마다 6명을 무작위로 골라 보여 줌
+  // 2026-12-03 첫 화면 6명: 지금은 PJ가 고른 6명 고정 → 새 튜터가 오면 튜터 정보가 잘 갖춰진 사람부터, 수나미는 맨 뒤
   const photoAll = homeTutors.filter(t => t.data.avatarImage);
   // 2026-12-03 PJ가 고른 첫 화면 6명 (오기·이다·수나미 / Bohui Kim·Soyoung Moon·영자) — 새 튜터가 사진과 함께 들어오면 그때부터 무작위로 돌아감
   const HERO_FIXED = ['MtGDhho3qG05KATt2ulC','gse0UGB6iyRP3t0KIbju','hwyTQsMLZSK3E5CX6cxd','wGXoR6KxwAsEfcO2HeYO','IFRQD0zAiRCMYDYNhOkB','cjByKVvmyMwRmIOy4qm4'];
   const HERO_KNOWN = HERO_FIXED.concat(['ePfESQdXVXXMfdWuydjJ']);
   const fixedOk = photoAll.every(t => HERO_KNOWN.includes(t.id)) && HERO_FIXED.every(id => photoAll.some(t => t.id === id));
   if(fixedOk){ photoAll.sort((a, b) => { const ia = HERO_FIXED.indexOf(a.id), ib = HERO_FIXED.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }); }
-  else if(photoAll.length > 6){ for(let i = photoAll.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [photoAll[i], photoAll[j]] = [photoAll[j], photoAll[i]]; } }
+  else {
+    // 새 튜터가 들어온 뒤: 튜터 정보가 많이 갖춰진 순서대로 (같으면 새로 온 튜터 먼저, 그다음 무작위) · 수나미는 맨 뒤
+    const filled = v => { if(Array.isArray(v)) return v.filter(x => x && String(x).trim()).length > 0; const s = String(v == null ? '' : v).trim(); return s.length > 1 && s !== '없어요'; };
+    const avOk = a => !!a && Object.values(a).some(x => Array.isArray(x) && x.length);
+    const score = t => { const d = t.data, ko = d.ko || {}, en = d.en || {};
+      return (filled(ko.intro) ? 3 : 0) + (filled(ko.role) ? 1 : 0) + (filled(ko.tags) ? 1 : 0) + (filled(en.name) ? 1 : 0) + (filled(en.intro) ? 2 : 0) + (Number(d.price) > 0 ? 1 : 0) + (avOk(d.availability) ? 1 : 0); };
+    const rank = t => t.id === 'hwyTQsMLZSK3E5CX6cxd' ? -999 : score(t) * 10 + (HERO_KNOWN.includes(t.id) ? 0 : 5);
+    for(let i = photoAll.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [photoAll[i], photoAll[j]] = [photoAll[j], photoAll[i]]; }
+    photoAll.sort((a, b) => rank(b) - rank(a));
+  }
   const withPhoto = photoAll.slice(0, 6);
   ['heroMosaicDesktop','heroMosaicMobile'].forEach(id => {
     const el = document.getElementById(id);
