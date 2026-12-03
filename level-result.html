@@ -112,6 +112,17 @@
     </div>
   </div>
 
+  <!-- 2026-12-03 결과를 이메일로 받기: 테스트를 끝낸 사람이 연락처를 남기게 (quickInquiries → 관리자 30초 문의·메일 알림) -->
+  <div id="lrMail" style="display:none; margin:16px 0 4px; background:#FFF6E6; border:1.5px solid #EF9F27; border-radius:14px; padding:14px;">
+    <div id="lrMailT" style="font-size:15px; font-weight:800; margin-bottom:4px;"></div>
+    <div id="lrMailS" style="font-size:13px; color:#6b6457; margin-bottom:8px; line-height:1.5;"></div>
+    <div id="lrMailF" style="display:flex; gap:6px;">
+      <input id="lrMailE" type="email" inputmode="email" autocomplete="email" maxlength="100" style="flex:1; min-width:0; border:1px solid #E3C48A; border-radius:10px; padding:10px 12px; font-size:16px; font-family:inherit;">
+      <button type="button" id="lrMailB" style="border:none; background:#2C2C2A; color:#fff; font-weight:800; font-size:15px; border-radius:10px; padding:10px 16px; cursor:pointer; font-family:inherit; white-space:nowrap;"></button>
+    </div>
+    <div id="lrMailM" style="font-size:13px; margin-top:6px; color:#B4381F;"></div>
+  </div>
+
   <div class="bottom">
     <button class="btn-primary" id="btnSeeTutors" onclick="location.href='tutors.html'">내 등급에 맞는 튜터 보기</button>
     <button class="btn-ghost" id="btnSaveResult" onclick="location.href='login.html'">결과 저장하고 나중에 보기</button>
@@ -366,6 +377,43 @@ auth.onAuthStateChanged(async (user) => {
     document.addEventListener('click', function(e){ if(e.target && e.target.closest && (e.target.closest('.lang-option') || e.target.closest('[data-l]'))){ setTimeout(function(){ if(c.style.display !== 'block') draw(); }, 50); } }, true);
   }
   if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+</script>
+<script>
+/* 2026-12-03 결과를 이메일로 받기 */
+(function(){
+  try{ if(localStorage.getItem('mm_mail_done')) return; }catch(e){}
+  var lang = 'ko'; try{ lang = localStorage.getItem('malmun_lang') || 'ko'; }catch(e){}
+  var T = lang === 'ja' ? { t:'結果をメールで受け取る', s:'スナミが、あなたのレベルに合った最初の一歩を書いて送ります。', ph:'あなたのメール', b:'送る', bad:'メールをもう一度確認してください。', fail:'送れませんでした。もう一度押してください。', ok:'ありがとうございます!スナミからメールを送ります。' }
+        : lang === 'ko' ? { t:'결과를 이메일로 받기', s:'수나미가 지금 등급에 맞는 첫걸음을 적어 보내 드려요.', ph:'이메일 주소', b:'보내기', bad:'이메일을 다시 확인해 주세요.', fail:'보내지 못했어요. 다시 눌러 주세요.', ok:'고맙습니다! 수나미가 메일을 보내 드릴게요.' }
+        : { t:'Get your result by email', s:'Sunami will write you the first step for your level.', ph:'Your email', b:'Send', bad:'Please check your email.', fail:'Sorry, it did not send. Please try again.', ok:'Thank you! Sunami will write to you soon.' };
+  document.getElementById('lrMailT').textContent = T.t;
+  document.getElementById('lrMailS').textContent = T.s;
+  var e = document.getElementById('lrMailE'), b = document.getElementById('lrMailB'), m = document.getElementById('lrMailM');
+  e.placeholder = T.ph; b.textContent = T.b;
+  var r = {}; try{ r = JSON.parse(sessionStorage.getItem('malmun_level_result') || '{}') || {}; }catch(err){}
+  var sk = r.skills || {};
+  var summary = (r.level || '-') + ' ' + (r.stage || '') + ' · 듣기 ' + (sk.listening != null ? sk.listening : '-') + ' · 읽기 ' + (sk.reading != null ? sk.reading : '-') + ' · 문법 ' + (sk.grammar != null ? sk.grammar : '-') + (sk.speaking != null ? ' · 말하기 ' + sk.speaking : '');
+  b.onclick = function(){
+    var v = e.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ m.textContent = T.bad; return; }
+    b.disabled = true; m.textContent = '';
+    var S = function(x){ return { stringValue: String(x == null ? '' : x).slice(0, 1000) }; };
+    var tz = ''; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(err){}
+    var vid = ''; try{ vid = sessionStorage.getItem('mm_vid') || ''; }catch(err){}
+    fetch('https://firestore.googleapis.com/v1/projects/malmun-bca03/databases/(default)/documents/quickInquiries?key=AIzaSyD10IdHCDkCybMrkO5fewo0ksYFBmqwWro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
+      name: S('Level test'), contact: S(v.slice(0, 100)), contactType: S('Email'), message: S('[레벨테스트 결과 이메일] ' + summary), lang: S(lang), page: S('level-result.html'), tz: S(tz.slice(0, 60)),
+      ref: S((document.referrer || '').slice(0, 200)), vid: S(vid), status: S('new'), createdAt: { timestampValue: new Date().toISOString() } } }) })
+    .then(function(res){
+      if(!res.ok) throw new Error('save');
+      try{ fetch('https://script.google.com/macros/s/AKfycbz7EANVhq9AoUz-W7cFmXfyZUb0cWCIJG26Rx2TFVrUR7ehRDTRbyT1BdOANqQ7bCsiRQ/exec', { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({
+        studentName: 'Level test', studentEmail: 'Email: ' + v, tutorName: 'PJ', dayLabel: '[레벨테스트 결과 이메일] ' + summary, time: tz + ' · level-result.html', price: 0, isFreeOrientation: true, joinUrl: 'https://malmunkorean.com/admin.html' }) }); }catch(err){}
+      try{ localStorage.setItem('mm_mail_done', '1'); }catch(err){}
+      document.getElementById('lrMailF').style.display = 'none';
+      m.style.color = '#1D7A55'; m.style.fontWeight = '700'; m.textContent = T.ok;
+    }).catch(function(){ b.disabled = false; m.textContent = T.fail; });
+  };
+  document.getElementById('lrMail').style.display = 'block';
 })();
 </script>
 </body>
