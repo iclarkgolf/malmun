@@ -1464,7 +1464,10 @@ function renderHomeTutors(){
     if(el) countUpText(el, homeTutors.length, n => n + unit);
   });
   // 히어로 모자이크: 사진 있는 튜터 최대 6명 (4명 이하면 2열)
-  const withPhoto = homeTutors.filter(t => t.data.avatarImage).slice(0, 6);
+  // 2026-12-03 공평하게: 사진 있는 튜터가 6명보다 많으면 들어올 때마다 6명을 무작위로 골라 보여 줌
+  const photoAll = homeTutors.filter(t => t.data.avatarImage);
+  if(photoAll.length > 6){ for(let i = photoAll.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [photoAll[i], photoAll[j]] = [photoAll[j], photoAll[i]]; } }
+  const withPhoto = photoAll.slice(0, 6);
   ['heroMosaicDesktop','heroMosaicMobile'].forEach(id => {
     const el = document.getElementById(id);
     if(!el) return;
