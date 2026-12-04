@@ -848,7 +848,7 @@ auth.onAuthStateChanged(user => {
   var BASE = 'https://firestore.googleapis.com/v1/projects/malmun-bca03/databases/(default)/documents/';
   var ALERT = 'https://script.google.com/macros/s/AKfycbz7EANVhq9AoUz-W7cFmXfyZUb0cWCIJG26Rx2TFVrUR7ehRDTRbyT1BdOANqQ7bCsiRQ/exec';
   var isBot = /bot|crawl|spider|slurp|yeti|daum|bingpreview|facebookexternalhit|lighthouse|headless|pingdom|uptimerobot/i.test(navigator.userAgent);
-  var isAdmin = false; try{ isAdmin = localStorage.getItem('malmun_admin') === '1'; }catch(e){}
+  var isAdmin = false; try{ isAdmin = localStorage.getItem('malmun_admin') === '1' || localStorage.getItem('mm_owner') === '1' || !/(^|\.)malmunkorean\.com$/.test(location.hostname); }catch(e){}   // 2026-12-04 PJ 본인(PC에서 연 파일·관리자 기기)은 방문 기록에서 뺌
   function siteLang(){ try{ return localStorage.getItem('malmun_lang') || new URLSearchParams(location.search).get('lang') || 'ko'; }catch(e){ return 'ko'; } }
   function tz(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } }
   function S(v){ return { stringValue: String(v == null ? '' : v).slice(0, 1000) }; }
