@@ -412,7 +412,8 @@ if(false /* 2026-11-07: 구글 로그인 확인 후 자동 입장 */){
   const dur = s => { s = Number(s) || 0; return s < 60 ? s + '초' : Math.round(s / 60) + '분'; };
   const isForeign = v => !(v.lang || '').toLowerCase().startsWith('ko');
   // 2026-11-19 자동 방문(점검 프로그램·미리보기 봇) 걸러내기: 시간대가 UTC이거나 비어 있으면 사람이 아님
-  const isBotVisit = v => { const z = (v.tz || '').trim(); return !z || /^(UTC|Etc\/|GMT)/i.test(z); };
+  // 2026-12-18 추가: 어디서 왔는지 없이(직접) 들어와 10초도 안 머문 방문은 로봇으로 봄 (사람은 링크를 눌러 오거나 10초 넘게 봄)
+  const isBotVisit = v => { const z = (v.tz || '').trim(); if(!z || /^(UTC|Etc\/|GMT)/i.test(z)) return true; return !(v.ref || '').trim() && !(v.src || '').trim() && (Number(v.secs) || 0) < 10; };
   let db, visits = [], shown = 20, botCount = 0;
 
   window.dashGo = function(w){ const el = document.getElementById(w === 'qi' ? 'qiBox' : 'visitBox'); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); };
@@ -420,7 +421,7 @@ if(false /* 2026-11-07: 구글 로그인 확인 후 자동 입장 */){
 
   function drawVisits(){
     const box = document.getElementById('visitList');
-    const botNote = botCount ? `<p class="drow" style="color:#8A8880">자동 방문(점검 프로그램 등) ${botCount}건은 숫자와 목록에서 뺐어요.</p>` : '';
+    const botNote = botCount ? `<p class="drow" style="color:#8A8880">로봇 방문(검색엔진·점검 프로그램 등) ${botCount}건은 숫자와 목록에서 뺐어요. 사람 방문만 셉니다.</p>` : '';
     if(!visits.length){ box.innerHTML = '<p class="drow">아직 사람 방문 기록이 없어요. (2026-11-19부터 기록 시작)</p>' + botNote; return; }
     box.innerHTML = visits.slice(0, shown).map(v => {
       const f = isForeign(v);
