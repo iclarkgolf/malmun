@@ -413,7 +413,7 @@ if(false /* 2026-11-07: 구글 로그인 확인 후 자동 입장 */){
   const isForeign = v => !(v.lang || '').toLowerCase().startsWith('ko');
   // 2026-11-19 자동 방문(점검 프로그램·미리보기 봇) 걸러내기: 시간대가 UTC이거나 비어 있으면 사람이 아님
   // 2026-12-18 추가: 어디서 왔는지 없이(직접) 들어와 10초도 안 머문 방문은 로봇으로 봄 (사람은 링크를 눌러 오거나 10초 넘게 봄)
-  const isBotVisit = v => { const z = (v.tz || '').trim(); if(!z || /^(UTC|Etc\/|GMT)/i.test(z)) return true; return !(v.ref || '').trim() && !(v.src || '').trim() && (Number(v.secs) || 0) < 10; };
+  const isBotVisit = v => { const z = (v.tz || '').trim(); if(!z || /^(UTC|Etc\/|GMT)/i.test(z)) return true; return !(v.ref || '').trim() && !(v.src || '').trim() && (Number(v.secs) || 0) < 10 && (v.pages || []).indexOf('~h') < 0; };   // 2026-12-19 사람 표시('~h')가 있으면 직접·0초여도 사람
   let db, visits = [], shown = 20, botCount = 0;
 
   window.dashGo = function(w){ const el = document.getElementById(w === 'qi' ? 'qiBox' : 'visitBox'); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); };
@@ -425,7 +425,7 @@ if(false /* 2026-11-07: 구글 로그인 확인 후 자동 입장 */){
     if(!visits.length){ box.innerHTML = '<p class="drow">아직 사람 방문 기록이 없어요. (2026-11-19부터 기록 시작)</p>' + botNote; return; }
     box.innerHTML = visits.slice(0, shown).map(v => {
       const f = isForeign(v);
-      const pages = (v.pages || []).map(p => PG[p] || p.replace('.html','')).join('→');
+      const pages = (v.pages || []).filter(p => p !== '~h').map(p => PG[p] || p.replace('.html','')).join('→');
       return `<div class="drow">${when(v.createdAt)} · <span class="${f ? 'fg' : ''}">${esc(country(v.tz))}</span> · ${esc(LG[v.siteLang] || v.siteLang || '')} · ${esc(src(v.ref, v.src))} · ${esc(pages)} · ${dur(v.secs)}${v.mobile ? ' · 폰' : ' · PC'}</div>`;
     }).join('') + botNote;
     document.getElementById('visitMore').style.display = visits.length > shown ? 'block' : 'none';

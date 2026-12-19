@@ -228,6 +228,10 @@ loadArticle();
     function maybe(){ if(Date.now() - lastSent > 5000){ lastSent = Date.now(); send(true); } }
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') maybe(); });
     window.addEventListener('pagehide', maybe);
+    // 2026-12-19 사람 표시: 화면을 만지거나 마우스·스크롤·키를 쓰면 '~h' 표시를 남김 (로봇은 이런 움직임이 없음) → 직접 들어와 금방 나간 사람도 관리자 화면에 나옴
+    var hu = false;
+    function human(){ if(hu) return; hu = true; if(pages.indexOf('~h') < 0) pages.unshift('~h'); try{ sessionStorage.setItem('mm_pages', JSON.stringify(pages)); }catch(e){} setTimeout(function(){ lastSent = Date.now(); send(false); }, 1500); }
+    ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove', 'wheel'].forEach(function(ev){ window.addEventListener(ev, human, { passive: true, once: true }); });
   }
 
   /* ── 30초 문의 (영어·일본어 화면에서만) ── */
