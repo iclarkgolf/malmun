@@ -93,6 +93,12 @@
   .empty-note{ font-size:12px; color:var(--text-muted); padding:0 0 18px; }
   .slot small{ display:block; font-size:11px; font-weight:600; color:#B45309; margin-top:2px; }
   .slot.selected small{ color:inherit; opacity:.85; }
+  .ct-box{ background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:16px; margin-bottom:16px; display:none; }
+  .ct-box .ct-h{ font-size:13px; font-weight:700; color:var(--text); margin:0 0 4px; }
+  .ct-box .ct-s{ font-size:12px; color:var(--text-muted); margin:0 0 10px; line-height:1.5; }
+  .ct-box select,.ct-box input{ width:100%; box-sizing:border-box; border:1px solid var(--card-border); border-radius:10px; padding:12px; font-size:14px; font-family:inherit; background:#fff; margin-bottom:8px; }
+  .ct-box .ct-err{ font-size:12px; color:#B91C1C; margin:0; display:none; }
+  .kst-note{ font-size:12px; color:var(--text-muted); margin:-14px 0 18px; display:none; }
   .tz-note{ font-size:12px; color:var(--text-muted); margin:-14px 0 18px; }
 
   .login-gate{ background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:16px; margin-bottom:24px; }
@@ -292,6 +298,7 @@ function buildBookingUI(){
     <p class="label" data-i18n="booking.chooseTime">시간 선택</p>
     <div class="slots" id="slots"></div>
     <p class="tz-note" id="tzNote" style="display:none;"></p>
+    <p class="kst-note" id="kstNote"></p>
     <p class="empty-note" id="emptyNote" style="display:none;"></p>
 
     <div class="login-gate" id="loginGate">
@@ -303,6 +310,14 @@ function buildBookingUI(){
       <button class="login-option" id="emailLoginBtn">
         <span data-i18n="booking.email">이메일로 계속하기</span>
       </button>
+    </div>
+
+    <div class="ct-box" id="ctBox">
+      <p class="ct-h" id="ctH"></p>
+      <p class="ct-s" id="ctS"></p>
+      <select id="ctType"></select>
+      <input id="ctVal" type="text" autocomplete="off" maxlength="60">
+      <p class="ct-err" id="ctErr"></p>
     </div>
 
     <div class="summary">
@@ -319,9 +334,13 @@ function buildBookingUI(){
     location.href = 'login.html?next=booking&method=email&tutor=' + currentTutorId;
   });
   document.getElementById('payBtn').addEventListener('click', handleConfirm);
+  document.getElementById('ctVal').addEventListener('input', updatePayState);
+  renderContactBox();
 
   auth.onAuthStateChanged(async (user) => {
     document.getElementById('loginGate').style.display = user ? 'none' : 'block';
+    if(user){ prefillContact(user.uid); }
+    updatePayState();
     if(user){
       try{
         const snap = await db.collection('users').doc(user.uid).collection('history')
@@ -451,6 +470,7 @@ function renderSlots(){
     if(show) tzNote.textContent = ({ ko: '위 시간은 한국 시간이에요. 주황색 글씨가 내 시간이에요 (' , en: 'Times are Korea time. The orange line is your time (', ja: '上は韓国時間です。オレンジ色があなたの時間です（' })[currentLang] + tz.split('/').pop().replace(/_/g, ' ') + (currentLang === 'ja' ? '）' : ')'); }
   const emptyNote = document.getElementById('emptyNote');
   container.innerHTML = '';
+  try{ renderContactBox(); }catch(e){}
 
   if(!selectedDay){
     emptyNote.style.display = 'none';
@@ -481,9 +501,39 @@ function renderSlots(){
   });
 }
 
+
+// ── 2026-12-28 연락처 받기 + 한국 시간 표시 ──
+const CT_TXT = {
+  ko: { h:'연락처', s:'튜터가 수업 전에 연락할 때 써요. 꼭 연락이 되는 것을 적어 주세요.', ph:'아이디 또는 번호', err:'연락처를 적어 주세요 (5글자 이상)', kst:'모든 시간은 한국 시간(KST)이에요.', types:{kakao:'카카오톡 ID',whatsapp:'WhatsApp 번호',phone:'전화번호',line:'LINE ID',email:'이메일'} },
+  en: { h:'Contact', s:'Your tutor uses this to reach you before the lesson. Please write one that works.', ph:'ID or number', err:'Please write your contact (at least 5 characters)', kst:'All times are Korea time (KST).', types:{kakao:'KakaoTalk ID',whatsapp:'WhatsApp number',phone:'Phone number',line:'LINE ID',email:'Email'} },
+  ja: { h:'連絡先', s:'レッスンの前に講師が連絡するときに使います。連絡がつくものを書いてください。', ph:'IDまたは番号', err:'連絡先を入力してください(5文字以上)', kst:'すべての時間は韓国時間(KST)です。', types:{kakao:'カカオトークID',whatsapp:'WhatsApp番号',phone:'電話番号',line:'LINE ID',email:'メール'} }
+};
+function ctT(){ return CT_TXT[currentLang] || CT_TXT.ko; }
+function renderContactBox(){
+  const box = document.getElementById('ctBox'); if(!box) return;
+  const t = ctT();
+  document.getElementById('ctH').textContent = t.h;
+  document.getElementById('ctS').textContent = t.s;
+  const sel = document.getElementById('ctType'); const keep = sel.value || ({ ko:'kakao', en:'whatsapp', ja:'line' })[currentLang] || 'kakao';
+  sel.innerHTML = Object.keys(t.types).map(k => '<option value="'+k+'">'+t.types[k]+'</option>').join('');
+  sel.value = keep;
+  document.getElementById('ctVal').placeholder = t.ph;
+  document.getElementById('ctErr').textContent = t.err;
+  const kn = document.getElementById('kstNote'); if(kn){ kn.textContent = t.kst; kn.style.display = selectedDay ? 'block' : 'none'; }
+}
+function ctOk(){ const v = (document.getElementById('ctVal')||{}).value || ''; return v.trim().length >= 5; }
+function ctValue(){ const sel = document.getElementById('ctType'); const v = (document.getElementById('ctVal').value || '').trim();
+  return { type: sel.value, typeLabel: sel.options[sel.selectedIndex].textContent, value: v }; }
+async function prefillContact(uid){
+  try{ const d = await db.collection('users').doc(uid).get(); const x = d.exists ? d.data() : {};
+    if(x.contact && x.contactType){ document.getElementById('ctType').value = x.contactType; document.getElementById('ctVal').value = x.contact; updatePayState(); }
+  }catch(e){}
+}
+
 function updatePayState(){
   const payBtn = document.getElementById('payBtn');
-  if(payBtn) payBtn.disabled = !(selectedDay && selectedTime);
+  if(payBtn) payBtn.disabled = !(selectedDay && selectedTime && (!auth.currentUser || ctOk()));
+  const cb = document.getElementById('ctBox'); if(cb) cb.style.display = auth.currentUser ? 'block' : 'none';
 }
 
 function renderTutorSummary(){
@@ -593,6 +643,13 @@ async function handleConfirm(){
     location.href = 'pricing.html';
     return;
   }
+  if(!ctOk()){
+    document.getElementById('ctErr').style.display = 'block';
+    document.getElementById('ctVal').focus();
+    return;
+  }
+  const ct = ctValue();
+  const stuTz = bkTz();
   const dayObj = DAYS.find(d => d.id === selectedDay);
   const dayLabel = dayObj[currentLang] || dayObj.ko;
   const koC = tutorData.ko || {};
@@ -622,7 +679,7 @@ async function handleConfirm(){
       usedLotId = lot.ref.id;
       batch.update(lot.ref, { remainingSessions: firebase.firestore.FieldValue.increment(-1), lastBookingId: bookingRef.id });
     }
-    batch.set(bookingRef, {
+    const bookingData = {
       tutorId: currentTutorId,
       tutorName: tutorName,
       studentUid: user.uid,
@@ -637,8 +694,22 @@ async function handleConfirm(){
       isFreeOrientation: isFirstLesson,
       roomId: roomId,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    await batch.commit();
+    };
+    const bookingDataPlus = Object.assign({}, bookingData, { studentContact: ct.typeLabel + ': ' + ct.value, studentTz: stuTz });
+    // 데이터베이스 규칙이 새 칸을 거절하면, 예약은 원래 모양으로 저장하고 연락처는 메일·내 정보에 남김
+    let plusOk = true;
+    try{
+      const b1 = db.batch();
+      if(usedLot){ b1.update(usedLot.ref, { remainingSessions: firebase.firestore.FieldValue.increment(-1), lastBookingId: bookingRef.id }); }
+      b1.set(bookingRef, bookingDataPlus);
+      await b1.commit();
+    }catch(plusErr){
+      console.warn('연락처 칸 저장 거절 → 기본 모양으로 저장', plusErr);
+      plusOk = false;
+      batch.set(bookingRef, bookingData);
+      await batch.commit();
+    }
+    try{ await db.collection('users').doc(user.uid).set({ contactType: ct.type, contact: ct.value }, { merge: true }); }catch(e){ console.warn('내 연락처 저장 실패', e); }
     if(usedLot){ usedLot.remaining -= 1; creditBalance -= 1; }
 
     await db.collection('users').doc(user.uid).collection('history').add({
@@ -677,7 +748,9 @@ async function handleConfirm(){
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({
-          studentName: user.displayName || (user.email ? user.email.split('@')[0] : '학생'),
+          studentName: (user.displayName || (user.email ? user.email.split('@')[0] : '학생')) + ' (' + ct.typeLabel + ': ' + ct.value + ')',
+          studentContact: ct.typeLabel + ': ' + ct.value,
+          studentTz: stuTz,
           studentEmail: user.email || '',
           tutorName: tutorName,
           dayLabel: dayLabel,
